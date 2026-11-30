@@ -18,7 +18,7 @@ import ScoreMatrix, { ScoredRows } from "./ScoreMatrix";
 /** Under a conversation's first running job: the one place the panel says the work is kept (docs/UX_JOURNEY_JOBHACKING.md, Stage 2). */
 export const FIRST_JOB_ASIDE = "Saved as it lands — you can close this and come back any time.";
 
-export default function Transcript({ turns, pending, error, quota, uid, jobHref, onScores, wide = false, onExpand, onConnections, jobSearch = false }: {
+export default function Transcript({ turns, pending, error, quota, uid, jobHref, onScores, wide = false, onConnections, jobSearch = false }: {
   turns: readonly TranscriptTurn[];
   /** The member has the Job Search portal — only then is a hand-over's readiness sentence shown (CLAUDE.md: never promise a portal the member lacks). */
   jobSearch?: boolean;
@@ -33,12 +33,10 @@ export default function Transcript({ turns, pending, error, quota, uid, jobHref,
   quota?: string | null;
   /** The member sent the matrix's scores. */
   onScores?: (rows: MatrixRow[]) => void;
-  /** The panel is expanded (docs/UX_COACH_AGENTIC.md §11): 16 / 1.75 and the one-line matrix rows. */
+  /** The panel is expanded (docs/UX_COACH_AGENTIC.md §11): 16 / 1.75 and the deck's axes two by two. */
   wide?: boolean;
   /** The member added Connections.csv from the matrix header (docs/UX_COACH_COMPANY_SCORING.md §4). */
   onConnections?: (c: ConnectionsAttachment) => void;
-  /** Expand the panel — offered on a docked matrix. */
-  onExpand?: () => void;
 }) {
   const body = wide ? "text-base leading-[1.75] text-jh-ink" : "text-[15px] leading-relaxed text-jh-ink";
   const md = wide ? "base" : "sm";
@@ -53,7 +51,7 @@ export default function Transcript({ turns, pending, error, quota, uid, jobHref,
 
   return (
     <div className="space-y-6" aria-live="polite">
-      {turns.map((t, i) => <Turn key={`${t.at}-${i}`} turn={t} uid={uid} jobHref={jobHref} body={body} md={md} jobSearch={jobSearch} firstJobId={firstJobId} matrix={t.at === matrixTurnAt && onScores ? { onScores, disabled: !!pending, wide, onExpand, onConnections } : undefined} />)}
+      {turns.map((t, i) => <Turn key={`${t.at}-${i}`} turn={t} uid={uid} jobHref={jobHref} body={body} md={md} jobSearch={jobSearch} firstJobId={firstJobId} matrix={t.at === matrixTurnAt && onScores ? { onScores, disabled: !!pending, wide, onConnections } : undefined} />)}
       {pending && (
         <div className="space-y-2">
           {pending.writes.map((w, i) => <WriteStatus key={i} note={w} jobSearch={jobSearch} />)}
@@ -71,7 +69,7 @@ export default function Transcript({ turns, pending, error, quota, uid, jobHref,
   );
 }
 
-function Turn({ turn, uid, jobHref, body, md, matrix, jobSearch, firstJobId }: { turn: TranscriptTurn; uid?: string; jobHref?: string; body: string; md: "sm" | "base"; jobSearch: boolean; firstJobId?: string; matrix?: { onScores: (rows: MatrixRow[]) => void; disabled: boolean; wide: boolean; onExpand?: () => void; onConnections?: (c: ConnectionsAttachment) => void } }) {
+function Turn({ turn, uid, jobHref, body, md, matrix, jobSearch, firstJobId }: { turn: TranscriptTurn; uid?: string; jobHref?: string; body: string; md: "sm" | "base"; jobSearch: boolean; firstJobId?: string; matrix?: { onScores: (rows: MatrixRow[]) => void; disabled: boolean; wide: boolean; onConnections?: (c: ConnectionsAttachment) => void } }) {
   if (turn.role === "member") {
     return (
       <div className="rounded-md bg-jh-mist px-4 py-3">
@@ -88,7 +86,7 @@ function Turn({ turn, uid, jobHref, body, md, matrix, jobSearch, firstJobId }: {
       {turn.text && <div className={body}><Markdown size={md}>{turn.text}</Markdown></div>}
       {uid && turn.jobs?.map((j: JobNote) => <JobStatus key={j.id} uid={uid} job={j} href={jobHref} aside={j.id === firstJobId ? FIRST_JOB_ASIDE : undefined} />)}
       {turn.searchErrors?.length ? <p role="status" className="text-sm text-jh-mute">Search didn&apos;t run — {[...new Set(turn.searchErrors)].map(searchErrorWords).join("; ")}.</p> : null}
-      {turn.matrix && matrix && <div className="pt-2"><ScoreMatrix kind={turn.matrix.kind} items={turn.matrix.items} meta={turn.matrix.meta} evidence={turn.matrix.evidence} suggested={turn.matrix.suggested} connections={turn.matrix.connections} onSubmit={matrix.onScores} disabled={matrix.disabled} wide={matrix.wide} onExpand={matrix.onExpand} onConnections={matrix.onConnections} /></div>}
+      {turn.matrix && matrix && <div className="pt-2"><ScoreMatrix kind={turn.matrix.kind} items={turn.matrix.items} meta={turn.matrix.meta} evidence={turn.matrix.evidence} suggested={turn.matrix.suggested} connections={turn.matrix.connections} onSubmit={matrix.onScores} disabled={matrix.disabled} wide={matrix.wide} onConnections={matrix.onConnections} /></div>}
     </div>
   );
 }

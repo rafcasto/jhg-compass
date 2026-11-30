@@ -226,6 +226,10 @@ leaves open (overlay vs a 400 px dock) and the expanded page, which this note do
 > **Companies, with evidence (2026-11-17):** Coach 3's matrix arrives with Growth and Access pre-filled from stored facts and the
 > portal's reasons under each name; the member sets Interest and Proof and may change any suggestion (recorded as an override).
 > `docs/UX_COACH_COMPANY_SCORING.md` is the spec; nothing below changes for Coach 1's skills.
+>
+> **The deck (2026-12-01):** the form is one card a row — four radio groups of five with the anchor under each, the ranking building
+> live above the card, the cut drawn as it comes into play — in place of the grid of selects; the rubric, the route, the write and the
+> flags below are unchanged. `docs/UX_COACH_SCORE_DECK.md` is the spec; the grid's layout notes here and in §11 are history.
 
 **Why.** Coach 1 §2 asked four 1–5 questions per skill, one at a time — sixty turns for fifteen skills — and the model
 summed and ranked. The rubric lived in prose with one anchor ("prove = 2 if no result in 10 seconds"), so the same prompt
