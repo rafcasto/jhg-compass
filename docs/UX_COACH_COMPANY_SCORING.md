@@ -129,6 +129,9 @@ between `suggested` and `final`. Showing it read-only beside a Top 40 row (`File
 The same `ScoreMatrix` (`§10`), one variant: rows carry `evidence`, two selects arrive filled. Grayscale first; the design is the
 same three levers — size, weight, colour — and the same red budget.
 
+> **2026-12-01:** the matrix is a deck (`docs/UX_COACH_SCORE_DECK.md`) — one company a card, its evidence under the name, the suggested
+> segments pre-selected; a card that arrives complete is kept with *Next ›* and a changed segment rides the row as an override, as below.
+
 ```
 ┌ panel (docked, 440) ─────────────────────────────────────────┐
 │ Score the forty. Growth and Access are filled from what the   │
