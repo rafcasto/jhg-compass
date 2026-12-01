@@ -5,6 +5,7 @@
 
 import type { RubricKind, ScoredRow } from "./rubrics";
 import type { CompanyEvidence } from "./evidence";
+import type { PlayedNote, PlayoffNote } from "./playoff";
 
 export interface WriteNote {
   /** Section labels as the page shows them: "Contact details", "Headline". */
@@ -54,6 +55,10 @@ export interface TranscriptTurn {
   attachment?: string;
   /** The member's answer to the matrix, ranked by the portal. */
   scored?: ScoredNote;
+  /** The triage and playoff this coach turn — code's, after the skills were scored — put in front of the member (docs/UX_COACH_PLAYOFF.md); pending until a member turn carries `played`. */
+  playoff?: PlayoffNote;
+  /** The member's triage decisions, pairs and lead skills — the member turn IS the record. */
+  played?: PlayedNote;
   /** The web search's error codes on this coach turn — shown as one mute line, so a "while the tool is unavailable" has a reason beside it. */
   searchErrors?: string[];
 }
@@ -64,11 +69,12 @@ export type TurnEvent =
   | { type: "write"; note: WriteNote }
   | { type: "job"; job: JobNote }
   | { type: "matrix"; matrix: MatrixNote }
+  | { type: "playoff"; playoff: PlayoffNote }
   | { type: "done"; turn: TranscriptTurn; usdThisTurn: number }
   | { type: "error"; message: string };
 
 /** A coach turn as it is being streamed: text so far and the writes so far. */
-export interface PendingTurn { text: string; writes: WriteNote[]; jobs: JobNote[]; matrix?: MatrixNote }
+export interface PendingTurn { text: string; writes: WriteNote[]; jobs: JobNote[]; matrix?: MatrixNote; playoff?: PlayoffNote }
 
 export const emptyPending = (): PendingTurn => ({ text: "", writes: [], jobs: [] });
 
@@ -78,6 +84,7 @@ export function applyEvent(p: PendingTurn, e: TurnEvent): PendingTurn {
   if (e.type === "write") return { ...p, writes: [...p.writes, e.note] };
   if (e.type === "job") return { ...p, jobs: [...p.jobs, e.job] };
   if (e.type === "matrix") return { ...p, matrix: e.matrix };
+  if (e.type === "playoff") return { ...p, playoff: e.playoff };
   return p;
 }
 
@@ -87,6 +94,16 @@ export function pendingMatrixOf(turns: readonly TranscriptTurn[]): MatrixNote | 
     const t = turns[i];
     if (t.role === "member" && t.scored) return null;
     if (t.role === "coach" && t.matrix) return t.matrix;
+  }
+  return null;
+}
+
+/** The triage and playoff still waiting for the member's answer: the last coach turn's, unless a member turn with `played` came after it. */
+export function pendingPlayoffOf(turns: readonly TranscriptTurn[]): PlayoffNote | null {
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const t = turns[i];
+    if (t.role === "member" && t.played) return null;
+    if (t.role === "coach" && t.playoff) return t.playoff;
   }
   return null;
 }

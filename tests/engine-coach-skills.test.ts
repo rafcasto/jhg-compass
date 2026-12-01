@@ -178,7 +178,7 @@ describe("the matrix in the conversation", () => {
     expect((scoreMatrixTool("narrative")!.input_schema.properties.kind as { enum: string[] }).enum).toEqual(["skills"]);
     expect((scoreMatrixTool("targetCompanies")!.input_schema.properties.kind as { enum: string[] }).enum).toEqual(["companies"]);
     expect(COACH_PROMPTS.narrative.text).toContain('call score_matrix with kind "skills"');
-    expect(COACH_PROMPTS.narrative.text).toContain("never total or rank yourself");
+    expect(COACH_PROMPTS.narrative.text).toContain("Never total, rank, pick or write the scores or the lead skills");
     expect(COACH_PROMPTS.narrative.text).toContain("N7");
     expect(COACH_PROMPTS.targetCompanies.text).toContain('call score_matrix with kind "companies"');
     expect(COACH_PROMPTS.targetCompanies.text).toContain("Never ask the numbers company by company");

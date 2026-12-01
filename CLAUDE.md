@@ -102,7 +102,12 @@
   2026-12-01, `docs/UX_COACH_SCORE_DECK.md`: one card a row — the name, four radio groups of five with the chosen anchor under each, a
   mute context line where there is one; the fourth tap lands the row in the live `ScoredRows` ranking above the card and the next card
   takes the slot; Back · Skip for now · a ranked row reopens its card), the member still sends everything once, and code ranks
-  (`rankRows`) and flags (`commonFlags` + the rubric's own in `skills.ts` / `companies.ts`). The route writes the result itself through
+  (`rankRows`) and flags (`commonFlags` + the rubric's own in `skills.ts` / `companies.ts`). **After the skills, the turn is code's**
+  (decision 2026-12-01, `docs/UX_COACH_PLAYOFF.md`, `lib/engine/coach/playoff.ts`): the route emits a `playoff` note — the flags as cards,
+  one decision each; the six seats less the sit-outs through three seeded pairs — the panel renders `Playoff`, the member answers once
+  (`played` on the body), and code writes `skillScores` and `leadSkills` (N7 by construction) before the model hears the record as the
+  member's words. Never let the model read unanswered flags as questions to ask, pick a pair or write `leadSkills`; a flag that needs a
+  seat decision is a card in `triageCards`, never a prompt line. The route writes the result itself through
   `applyCoachPatch` in the rubric's stored shape (`jhg.narrative.skillScores`; `companies[].scores`, ranked by `rankCompanies`); the
   member's turn carries `scored {kind, rows}` and renders as the scored table. Add a rubric to the registry, never a second form or a
   prompt-only scale; change an anchor or a flag in code, never in the prompt. While a matrix waits the composer's Send is
