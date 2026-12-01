@@ -45,7 +45,7 @@ describe("the coaches that start from a CV", () => {
     expect(["narrative", "trueNorth", "targetCompanies", "storyBank", "masterCv", "linkedin"].filter((k) => coachStartsFromCv(k as never))).toEqual(["narrative", "storyBank", "masterCv"]);
     for (const k of ["narrative", "storyBank", "masterCv"] as const) {
       expect(COACH_PROMPTS[k].text).toContain("# WHEN A CV IS IN FRONT OF YOU");
-      expect(COACH_PROMPTS[k].version).toBe({ narrative: 9, storyBank: 6, masterCv: 6 }[k]); // v9 · v6 · v6: written for Haiku 5.5 (decision 2026-11-25); Narrative v9 hands the triage and playoff to the portal (docs/UX_COACH_PLAYOFF.md)
+      expect(COACH_PROMPTS[k].version).toBe({ narrative: 10, storyBank: 6, masterCv: 6 }[k]); // v10 · v6 · v6: written for Haiku 5.5 (decision 2026-11-25); Narrative v9 hands the triage and playoff to the portal (docs/UX_COACH_PLAYOFF.md), v10 asks for the headline with the shape and examples in view
     }
     expect(COACH_PROMPTS.narrative.text).toContain("write only what they confirm");
     expect(COACH_PROMPTS.trueNorth.text).not.toContain("# WHEN A CV IS IN FRONT OF YOU");

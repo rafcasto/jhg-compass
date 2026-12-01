@@ -214,7 +214,10 @@ describe("mergeSkillScores", () => {
 describe("the Narrative prompt", () => {
   it("hands the triage and the playoff to the portal and never asks the model to pick or write the lead skills", () => {
     const t = COACH_PROMPTS.narrative.text;
-    expect(COACH_PROMPTS.narrative.version).toBe(9);
+    expect(COACH_PROMPTS.narrative.version).toBe(10);
+    // v10: the headline's two blanks are asked with the shape and examples in view — never a bare "who do you help?"
+    expect(t).toContain("Your headline will read: I help [who] achieve [outcome] through [competency 1] and [competency 2]. Two blanks to fill.");
+    expect(t).toContain("e.g. 'mid-size SaaS companies'");
     expect(t).toContain("The portal then runs the triage and the playoff itself");
     expect(t).toContain("written by the portal's playoff, never by you");
     expect(t).not.toContain("Write jhg.narrative.leadSkills, spelled exactly as in the matrix.");
