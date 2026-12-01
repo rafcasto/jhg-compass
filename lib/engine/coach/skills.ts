@@ -2,6 +2,7 @@
 // its stored shape (jhg.narrative.skillScores, one flat row a skill) and the message the coach reads. Pure — tested.
 
 import { RUBRICS, byRank, commonFlags, rankRows, scoredTable, topCut as cut, valueOf, type MatrixFlag, type MatrixRow, type ScoredRow } from "./rubrics";
+import type { JhgSkillScore } from "../../careerops/types";
 
 export const SKILLS_RUBRIC = RUBRICS.skills;
 export const SKILL_AXES = SKILLS_RUBRIC.axes;
@@ -13,10 +14,26 @@ export const MAX_TOTAL = 5 * SKILL_AXES.length;
 export interface SkillScore { skill: string; good: number; love: number; proof: number; pays: number; total: number; rank: number }
 
 export const skillRow = (s: SkillScore): ScoredRow => ({ item: s.skill, values: [s.good, s.love, s.proof, s.pays], total: s.total, rank: s.rank });
-const fromRow = (r: ScoredRow): SkillScore => ({ skill: r.item, good: r.values[0], love: r.values[1], proof: r.values[2], pays: r.values[3], total: r.total, rank: r.rank });
+/** The stored shape of a scored row. */
+export const skillOf = (r: ScoredRow): SkillScore => ({ skill: r.item, good: r.values[0], love: r.values[1], proof: r.values[2], pays: r.values[3], total: r.total, rank: r.rank });
 
 /** The stored rows from the matrix's rows — totals and ranks the portal's. */
-export const scoreSkills = (rows: readonly MatrixRow[]): SkillScore[] => rankRows(rows, SKILLS_RUBRIC).map(fromRow);
+export const scoreSkills = (rows: readonly MatrixRow[]): SkillScore[] => rankRows(rows, SKILLS_RUBRIC).map(skillOf);
+
+const lower = (s: string) => s.trim().toLowerCase();
+const wholeRow = (s: JhgSkillScore): s is Required<JhgSkillScore> => [s.good, s.love, s.proof, s.pays].every((n) => typeof n === "number");
+/**
+ * A matrix answered over stored rows: a shorter list of stored skills (the coach's "rescore the few you'd drop first") merges
+ * into them — the other rows keep their numbers, everything re-ranks; a full or new list replaces them (defect fixed 2026-12-01:
+ * a rescore of three used to leave three rows on the page).
+ */
+export function mergeSkillScores(stored: readonly JhgSkillScore[] | undefined, rows: readonly MatrixRow[]): SkillScore[] {
+  const base: MatrixRow[] = (stored ?? []).filter(wholeRow).map((s) => ({ item: s.skill, values: [s.good, s.love, s.proof, s.pays] }));
+  const subset = base.length > 0 && rows.length < base.length && rows.every((r) => base.some((b) => lower(b.item) === lower(r.item)));
+  if (!subset) return scoreSkills(rows);
+  const names = new Set(rows.map((r) => lower(r.item)));
+  return scoreSkills([...base.filter((b) => !names.has(lower(b.item))), ...rows]);
+}
 export const topCut = (scored: readonly SkillScore[], n = TOP_CUT): SkillScore[] => cut(scored, n);
 
 /** What Coach 1 pushes back on — the shared flags plus the skills' own: unproven in the top six, loved but unpaid, paid but disliked. */

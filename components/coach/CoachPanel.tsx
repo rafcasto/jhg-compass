@@ -12,7 +12,8 @@ import { COACH_TOTAL, coachForPage, coachStartsFromCv, coachStates, findCoach, m
 import { coachPart } from "@/lib/engine/coach/parts";
 import { profileFromSetup } from "@/lib/careerops/profile-file";
 import type { Profile } from "@/lib/types";
-import { applyEvent, emptyPending, parseEvent, pendingMatrixOf, type PendingTurn, type TranscriptTurn } from "@/lib/engine/coach/transcript";
+import { applyEvent, emptyPending, parseEvent, pendingMatrixOf, pendingPlayoffOf, type PendingTurn, type TranscriptTurn } from "@/lib/engine/coach/transcript";
+import type { PlayedAnswer } from "./Playoff";
 import type { MatrixRow } from "@/lib/engine/coach/rubrics";
 import type { CoachSession } from "@/lib/engine/coach/session";
 import type { CareerOpsSetupV2 } from "@/lib/careerops/types";
@@ -69,7 +70,7 @@ export default function CoachPanel({ portal }: { portal: ProfilePortal }) {
   const started = useRef<string | null>(null);
   useEffect(() => { restoreWide(); }, []);
 
-  const send = useCallback(async (text: string | null, document: CoachAttachment | null = null, scores: MatrixRow[] | null = null, connections: ConnectionsAttachment | null = null, skipGate = false) => {
+  const send = useCallback(async (text: string | null, document: CoachAttachment | null = null, scores: MatrixRow[] | null = null, connections: ConnectionsAttachment | null = null, skipGate = false, played: PlayedAnswer | null = null) => {
     if (!coach || busy.current) return;
     busy.current = true;
     setError(null); setHandoff(null);
@@ -85,7 +86,7 @@ export default function CoachPanel({ portal }: { portal: ProfilePortal }) {
       const res = await fetch("/api/coach/turn", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-        body: JSON.stringify({ coach: coach.key, portal, ...(scores ? { scores } : text ? { text } : connections ? {} : { start: true, ...(skipGate ? { skipGate: true } : {}) }), ...(document ? { document } : {}), ...(connections ? { connections: { name: connections.name, text: connections.text } } : {}), context: { page, section } }),
+        body: JSON.stringify({ coach: coach.key, portal, ...(scores ? { scores } : played ? { played } : text ? { text } : connections ? {} : { start: true, ...(skipGate ? { skipGate: true } : {}) }), ...(document ? { document } : {}), ...(connections ? { connections: { name: connections.name, text: connections.text } } : {}), context: { page, section } }),
       });
       if (!res.ok || !res.body) {
         const d = await res.json().catch(() => ({}));
@@ -188,7 +189,7 @@ export default function CoachPanel({ portal }: { portal: ProfilePortal }) {
   const part = position ? position.part : turns.length && !missing.length ? coachPart(coach.key, file, complete) : null;
   const canTalk = coach.ready && !missing.length && !quota;
   // A matrix waits: its Send scores is the one red; the composer's Send steps down (docs/UX_COACH_AGENTIC.md §9–§10).
-  const matrixWaiting = !pending && !!pendingMatrixOf(turns);
+  const matrixWaiting = !pending && !!(pendingMatrixOf(turns) || pendingPlayoffOf(turns));
 
   const wide = ui.wide;
   const composer = canTalk && !cvFirst && !scripted ? <Composer onSend={(t, d, c) => void send(t || null, d, null, c ?? null)} disabled={!!pending} tone={matrixWaiting ? "secondary" : "primary"} placeholder={matrixWaiting ? "Or tell your coach what to change…" : complete ? "Anything to change?" : "Type your answer…"} /> : undefined;
@@ -228,7 +229,7 @@ export default function CoachPanel({ portal }: { portal: ProfilePortal }) {
   ) : cvFirst && canTalk ? (
     <CvStart coachLabel={coach.label} again={coach.key !== "narrative"} onStart={(d) => { started.current = coach.key; void send(null, d, null, null, skipped === coach.key); }} />
   ) : (
-    <Transcript turns={turns} pending={pending} error={error} quota={quota} uid={uid} jobHref={`${BASE_OF[portal]}/${coach.page}`} onScores={(s) => void send(null, null, s)} onConnections={(c) => void send(null, null, null, c)} wide={wide} jobSearch={jobSearch} />
+    <Transcript turns={turns} pending={pending} error={error} quota={quota} uid={uid} jobHref={`${BASE_OF[portal]}/${coach.page}`} onScores={(s) => void send(null, null, s)} onPlayed={(p) => void send(null, null, null, null, false, p)} onConnections={(c) => void send(null, null, null, c)} wide={wide} jobSearch={jobSearch} />
   );
 
   return (

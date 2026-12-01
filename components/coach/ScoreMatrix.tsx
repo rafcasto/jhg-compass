@@ -275,7 +275,7 @@ function EvidenceBlock({ evidence, suggested, axes }: { evidence: CompanyEvidenc
 // the rubric's cut; no colour — the coach's words carry the judgement) and, with `onOpen`, as the deck's live ranking:
 // the same rows, each a button that reopens its card, the one that just landed on `jh-flash`. A changed suggestion
 // shows its digit in body ink with what the portal had, mute, beside it.
-export function ScoredRows({ kind, rows, title, highlight, onOpen }: {
+export function ScoredRows({ kind, rows, title, highlight, onOpen, muted }: {
   kind: RubricKind;
   rows: readonly ScoredRow[];
   /** "Ranked so far" over the live ranking; the default names the scored turn. */
@@ -284,6 +284,8 @@ export function ScoredRows({ kind, rows, title, highlight, onOpen }: {
   highlight?: { item: string; tick: number } | null;
   /** Rows reopen their card. */
   onOpen?: (item: string) => void;
+  /** Rows out of the playoff's seats (docs/UX_COACH_PLAYOFF.md §1): shown mute with *sits out*, still ranked. */
+  muted?: readonly string[];
 }) {
   const r = rubricOf(kind);
   const ranked = byRank(rows);
@@ -298,16 +300,18 @@ export function ScoredRows({ kind, rows, title, highlight, onOpen }: {
       <ol className="text-sm">
         {ranked.map((s, i) => {
           const lit = highlight?.item === s.item;
+          const out = !!muted?.includes(s.item);
           const inner = (
             <>
               <span className="w-5 shrink-0 text-right font-mono text-xs text-jh-mute">{s.rank}</span>
-              <span className="min-w-0 flex-1 truncate text-jh-ink">{s.item}</span>
+              <span className={`min-w-0 flex-1 truncate ${out ? "text-jh-mute" : "text-jh-ink"}`}>{s.item}</span>
+              {out && <span className="shrink-0 text-xs text-jh-mute">sits out</span>}
               <span className="shrink-0 font-mono text-xs text-jh-mute" aria-label={r.axes.map((a, j) => `${a.label} ${s.values[j]}`).join(", ")}>{digits(s)}</span>
-              <span className="w-6 shrink-0 text-right font-mono text-sm font-semibold text-jh-ink">{s.total}</span>
+              <span className={`w-6 shrink-0 text-right font-mono text-sm font-semibold ${out ? "text-jh-mute" : "text-jh-ink"}`}>{s.total}</span>
             </>
           );
           return (
-            <li key={`${s.item}:${lit ? highlight!.tick : 0}`} className={`${i === r.cut ? "border-t border-jh-line-2 pt-1" : ""} ${lit ? "jh-flash -mx-2 rounded-xs px-2" : ""}`} data-landed={lit || undefined}>
+            <li key={`${s.item}:${lit ? highlight!.tick : 0}`} className={`${i === r.cut ? "border-t border-jh-line-2 pt-1" : ""} ${lit ? "jh-flash -mx-2 rounded-xs px-2" : ""}`} data-landed={lit || undefined} data-out={out || undefined}>
               {onOpen
                 ? <button type="button" onClick={() => onOpen(s.item)} aria-label={`Change ${s.item}`} className="flex w-full items-baseline gap-3 rounded-xs py-1.5 text-left hover:bg-jh-mist">{inner}</button>
                 : <span className="flex items-baseline gap-3 py-1.5">{inner}</span>}

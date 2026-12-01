@@ -230,6 +230,10 @@ leaves open (overlay vs a 400 px dock) and the expanded page, which this note do
 > **The deck (2026-12-01):** the form is one card a row — four radio groups of five with the anchor under each, the ranking building
 > live above the card, the cut drawn as it comes into play — in place of the grid of selects; the rubric, the route, the write and the
 > flags below are unchanged. `docs/UX_COACH_SCORE_DECK.md` is the spec; the grid's layout notes here and in §11 are history.
+>
+> **Triage and the playoff (2026-12-01):** the turn after the skills' scores is code's — the flags as cards, the six seats through three
+> seeded pairs, `leadSkills` written by the portal — and the coach reads the record (`docs/UX_COACH_PLAYOFF.md`). Steps 4–5 of the
+> Narrative prompt (the flags read back, the pairs in chat) are gone; "the conversation" below describes the companies matrix's turn.
 
 **Why.** Coach 1 §2 asked four 1–5 questions per skill, one at a time — sixty turns for fifteen skills — and the model
 summed and ranked. The rubric lived in prose with one anchor ("prove = 2 if no result in 10 seconds"), so the same prompt

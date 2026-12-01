@@ -10,7 +10,8 @@ import { COACH_PROMPTS, coachPromptKey } from "@/lib/engine/coach/prompts";
 import { findCoach, gateWords, isCoachKey, missingBefore, coachStates } from "@/lib/engine/coach/keys";
 import { RUN_RESEARCH, SCORE_MATRIX, UPDATE_PROFILE, coachTools, isResearchKind } from "@/lib/engine/coach/tools";
 import { cleanItems, coachRubrics, isRubricKind, parseRows, rubricOf } from "@/lib/engine/coach/rubrics";
-import { scoreSkills, scoresMessage, skillRow } from "@/lib/engine/coach/skills";
+import { mergeSkillScores, scoresMessage, skillRow } from "@/lib/engine/coach/skills";
+import { PLAYOFF_LINE, parsePlayed, playedMessage, storedSkills, triageCards, type PlayedNote, type PlayoffNote } from "@/lib/engine/coach/playoff";
 import { applyCompanyScores, companyFlags, companyMeta, companyRows, companyScoresMessage, matrixCompanies, overrideFlags, withOverrides } from "@/lib/engine/coach/companies";
 import { isConnectionsCsv, isConnectionsFileName, matchConnections, parseConnections } from "@/lib/engine/coach/connections";
 import { buildCompaniesEvidence, saveConnections, saveFinalScores } from "@/lib/engine/coach/evidence-server";
@@ -24,7 +25,7 @@ import { runUnit } from "@/lib/engine/run";
 import { applyCoachPatch, CoachWriteError } from "@/lib/engine/coach/write";
 import { getSession, messagesOf, saveSession, type CoachSession } from "@/lib/engine/coach/session";
 import { MAX_DOCUMENT_CHARS, MAX_PDF_BYTES, PDF_TRANSCRIBE_PROMPT, START_CUE, START_WITH_CV_CUE, buildMessages, isCoachDocumentName, isPdfName, landedSince, recapOf, searchErrorNote, searchErrorsOf, systemFor, toolResultOf, transcriptFits, withoutOperatorNotes, type CoachDocument, type TurnContext, type TurnMessage } from "@/lib/engine/coach/turn";
-import { STREAM_FRAME, applyEvent, emptyPending, pendingMatrixOf, type JobNote, type MatrixNote, type ScoredNote, type TranscriptTurn, type TurnEvent, type WriteNote } from "@/lib/engine/coach/transcript";
+import { STREAM_FRAME, applyEvent, emptyPending, pendingMatrixOf, pendingPlayoffOf, type JobNote, type MatrixNote, type ScoredNote, type TranscriptTurn, type TurnEvent, type WriteNote } from "@/lib/engine/coach/transcript";
 import { profileFromSetup, profileToYaml } from "@/lib/careerops/profile-file";
 import type { CareerOpsSetupV2 } from "@/lib/careerops/types";
 import type { Profile } from "@/lib/types";
@@ -43,7 +44,10 @@ const RESEARCH_COOLDOWN_MS = 10 * 60_000;
 
 // Body: { coach: CoachKey, text?: string, start?: true, skipGate?: true — start past the gate (decision 2026-11-25; remembered on the session), portal: "jobhacking" | "compass", context?: { page?, section? },
 //         scores?: [{ item, values: [n, n, n, n] }] — the member's answers to the pending scoring matrix (docs/UX_COACH_AGENTIC.md §9–§10);
-//                 the portal totals, ranks, flags and stores them, and the coach reads the table as the member's words
+//                 the portal totals, ranks, flags and stores them; for companies the coach reads the table as the member's words,
+//                 for skills the turn is code's: it shows the triage and playoff (docs/UX_COACH_PLAYOFF.md) and no model is called
+//         played?: { answers: [{ id, choice, text?, items? }], picks: [{ pair, winner }] } — the member's triage decisions and playoff picks
+//                 against the pending playoff; the portal writes skillScores and leadSkills, and the coach reads the record as the member's words
 //         document?: { name, text } — the member's CV as .md / .txt, read in the browser (docs/UX_COACH_AGENTIC.md §3)
 //                 or { name, pdfBase64 } — a PDF, transcribed here once through the SDK's document block
 //         connections?: { name, text } — LinkedIn's Connections.csv (docs/UX_COACH_COMPANY_SCORING.md §3): parsed and matched here,
@@ -87,7 +91,8 @@ export async function POST(req: NextRequest) {
     connectionsIn = { name, text: csv };
   }
   const scoresIn: unknown = body?.scores;
-  if (!start && !text && !document && !pdf && !scoresIn && !connectionsIn) return NextResponse.json({ ok: false, error: "say something" }, { status: 400 });
+  const playedIn: unknown = body?.played;
+  if (!start && !text && !document && !pdf && !scoresIn && !connectionsIn && !playedIn) return NextResponse.json({ ok: false, error: "say something" }, { status: 400 });
   const portal: ProfilePortal = body?.portal === "compass" ? "compass" : "jobhacking";
   const rawCtx = body?.context && typeof body.context === "object" ? body.context : {};
   const ctx: TurnContext = {
@@ -157,6 +162,17 @@ export async function POST(req: NextRequest) {
   // The matrix, answered: scored against the rows the coach showed — totals, ranks and flags are the portal's; each
   // rubric stores its own shape (skills: jhg.narrative.skillScores; companies: companies[].scores, ranked by rankCompanies).
   let scored: { note: ScoredNote; patch: Record<string, unknown>; label: string; message: string } | null = null;
+  // The triage and playoff the skills' scores open — shown by code on this turn, no model call (docs/UX_COACH_PLAYOFF.md §5).
+  let playoff: PlayoffNote | null = null;
+  // The member's answer to a pending playoff: validated here, written by code, read by the coach as the record.
+  let played: { note: PlayedNote; patch: Record<string, unknown>; message: string } | null = null;
+  if (playedIn) {
+    const open = pendingPlayoffOf(session.turns);
+    if (!open) return NextResponse.json({ ok: false, error: "There is no playoff waiting for your answer." }, { status: 409 });
+    const parsed = parsePlayed(playedIn, open);
+    if (!parsed.ok) return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
+    played = { note: parsed.played, patch: { jhg: { narrative: { skillScores: storedSkills(parsed.played.rows), leadSkills: parsed.played.lead } } }, message: playedMessage(open, parsed.played) };
+  }
   if (scoresIn) {
     const matrix = pendingMatrixOf(session.turns);
     if (!matrix) return NextResponse.json({ ok: false, error: "There is no matrix waiting for your scores." }, { status: 409 });
@@ -164,8 +180,10 @@ export async function POST(req: NextRequest) {
     const parsed = parseRows(scoresIn, matrix.items, rubric);
     if (!parsed.ok) return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
     if (matrix.kind === "skills") {
-      const rows = scoreSkills(parsed.rows);
+      // A shorter list of stored skills merges into them (a rescore); the turn after the scores is code's (docs/UX_COACH_PLAYOFF.md).
+      const rows = mergeSkillScores(setup?.jhg?.narrative?.skillScores, parsed.rows);
       scored = { note: { kind: "skills", rows: rows.map(skillRow) }, patch: { jhg: { narrative: { skillScores: rows } } }, label: "competencies", message: scoresMessage(rows) };
+      playoff = { kind: "skills", cards: triageCards(rows.map(skillRow)), rows: rows.map(skillRow) };
     } else {
       const companies = applyCompanyScores(setup?.jhg?.targetCompanies?.companies ?? [], parsed.rows);
       // The overrides — a suggested number the member changed — ride the rows and the flags (docs/UX_COACH_COMPANY_SCORING.md §4).
@@ -174,7 +192,9 @@ export async function POST(req: NextRequest) {
       scored = { note: { kind: "companies", rows: withOverrides(companyRows(companies), parsed.rows) }, patch: { jhg: { targetCompanies: { companies } } }, label: "top40", message: companyScoresMessage(companies, flags) };
     }
   }
-  const memberText = scored ? scored.message : start ? (document ? START_WITH_CV_CUE : START_CUE) : connectionsLine ? [text, connectionsLine].filter(Boolean).join("\n\n") : text || `Here is ${document!.name}.`;
+  // Words while the playoff waits: the model has not heard of the scores yet (the turn after them was code's), so they ride along with a line that says the portal is running the triage and the pairs.
+  const openPlayoff = !scored && !played ? pendingPlayoffOf(session.turns) : null;
+  const memberText = scored ? scored.message : played ? played.message : start ? (document ? START_WITH_CV_CUE : START_CUE) : connectionsLine ? [text, connectionsLine].filter(Boolean).join("\n\n") : openPlayoff && text ? `${scoresMessage(storedSkills(openPlayoff.rows))}\n\nThe triage and the playoff are open in the panel — the portal runs them and writes the lead skills; do not ask about the flags, do not pick or rank. Answer this:\n\n${text}` : text || `Here is ${document!.name}.`;
   // Research that finished since the coach last spoke rides on this turn's operator note (docs/COACH_ASSESSMENT_2026-11-16.md §1.2).
   const recentJobs = await listUserJobs(uid, 10);
   if (!isFirst || session.turns.length) Object.assign(ctx, landedSince(recentJobs, session.lastTurnAt, (t) => ENGINE_JOB_LABELS[t as EngineJobType] ?? t));
@@ -199,14 +219,19 @@ export async function POST(req: NextRequest) {
       let completed = false;
       const searchErrors: string[] = [];
       try {
-        if (scored) {
+        if (scored || played) {
           // Code writes the scores (decision 2026-11-16: code checks, the model converses) — before the coach speaks, as the page's own write line.
-          const r = await applyCoachPatch({ uid, coach: coach.key, patch: scored.patch, portal });
-          const label = scored.label === "top40" ? "Top 40" : "Core competencies";
-          const note: WriteNote = r.note.labels.length ? r.note : { ...r.note, labels: [label], links: [{ label, href: jhSectionHref(scored.label as "top40" | "competencies", BASE_OF[portal]) }] };
+          const r = await applyCoachPatch({ uid, coach: coach.key, patch: (scored ?? played!).patch, portal });
+          const label = scored?.label === "top40" ? "Top 40" : "Core competencies";
+          const note: WriteNote = r.note.labels.length ? r.note : { ...r.note, labels: [label], links: [{ label, href: jhSectionHref(scored?.label === "top40" ? "top40" : "competencies", BASE_OF[portal]) }] };
           pending = applyEvent(pending, { type: "write", note }); send({ type: "write", note });
         }
-        for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+        if (playoff) {
+          // The turn after the skills' scores is code's: the triage and the playoff, one line, no model (docs/UX_COACH_PLAYOFF.md §5).
+          pending = applyEvent(pending, { type: "playoff", playoff }); send({ type: "playoff", playoff });
+          pending = applyEvent(pending, { type: "text", text: PLAYOFF_LINE }); send({ type: "text", text: PLAYOFF_LINE });
+        }
+        for (let round = 0; round < MAX_TOOL_ROUNDS && !playoff; round++) {
           const s = claudeStream({
             model: cfg.model, effort: cfg.effort, maxTokens: cfg.maxTokens,
             system: systemFor(resolved.text, prompt.knowledge),
@@ -300,14 +325,15 @@ export async function POST(req: NextRequest) {
           messages = [...messages, { role: "user", content: roundErrors.length ? [...results, { type: "text", text: searchErrorNote(roundErrors) }] : results }];
         }
 
-        const coachTurn: TranscriptTurn = { role: "coach", text: pending.text.trim() || textOf([]), at: Date.now(), ...(pending.writes.length ? { writes: pending.writes } : {}), ...(pending.jobs.length ? { jobs: pending.jobs } : {}), ...(pending.matrix ? { matrix: pending.matrix } : {}), ...(searchErrors.length ? { searchErrors } : {}) };
+        const coachTurn: TranscriptTurn = { role: "coach", text: pending.text.trim() || textOf([]), at: Date.now(), ...(pending.writes.length ? { writes: pending.writes } : {}), ...(pending.jobs.length ? { jobs: pending.jobs } : {}), ...(pending.matrix ? { matrix: pending.matrix } : {}), ...(pending.playoff ? { playoff: pending.playoff } : {}), ...(searchErrors.length ? { searchErrors } : {}) };
         // A start from a CV shows as the member's turn — the file they handed over — so the transcript says where the drafts came from.
         // Scores from the matrix show as the member's turn too: the scored table, not the generated prose the coach read.
         const attachment = document?.name ?? connectionsIn?.name;
-        const memberTurn: TranscriptTurn | null = start && !document ? null : scored ? { role: "member", text: "", at: now, scored: scored.note } : { role: "member", text: start ? "" : text, at: now, ...(attachment ? { attachment } : {}) };
+        const memberTurn: TranscriptTurn | null = start && !document ? null : scored ? { role: "member", text: "", at: now, scored: scored.note } : played ? { role: "member", text: "", at: now, played: played.note } : { role: "member", text: start ? "" : text, at: now, ...(attachment ? { attachment } : {}) };
         const turns: TranscriptTurn[] = [...session.turns, ...(memberTurn ? [memberTurn] : []), coachTurn];
         // Past the budget (Firestore's 1 MiB document): drop the transcript; the next turn restarts from the profile and a recap of `turns`.
-        const transcript = JSON.stringify(withoutOperatorNotes(messages));
+        // A code turn (the playoff) adds nothing to the API transcript: the model hears the scores with the record, on the next turn.
+        const transcript = playoff ? session.messagesJson : JSON.stringify(withoutOperatorNotes(messages));
         const next: CoachSession = {
           ...session,
           status: completed || session.status === "complete" ? "complete" : "in_progress",
