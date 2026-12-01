@@ -53,7 +53,12 @@ describe("the True North script", () => {
     expect(currentStep(S, withBoundaries(payB))?.id).toBe("rights");
     expect(currentStep(S, withBoundaries({ ...payB, ...rightsB, ...placeB }))?.id).toBe("move");
     expect(currentStep(S, withBoundaries({ ...payB, ...rightsB, ...placeB, ...moveB }))?.id).toBe("culture");
-    // A skipped culture leaves no mark; the next answer marks it.
+    // A skipped culture writes nothing to the profile: the session's record of the skip moves the slot on (defect fixed
+    // 2026-12-01 — without it the slot asked the same step again), and the next answer marks it as well.
+    const upToMove = withBoundaries({ ...payB, ...rightsB, ...placeB, ...moveB });
+    expect(currentStep(S, upToMove, { jobs: [], skipped: ["culture"] })?.id).toBe("never");
+    expect(completedSteps(S, upToMove, { jobs: [], skipped: ["culture"] }).map((s) => s.id)).toContain("culture");
+    expect(currentStep(S, upToMove, { jobs: [], skipped: ["pay"] })?.id).toBe("culture"); // a step that cannot be skipped ignores the record
     expect(currentStep(S, withBoundaries({ ...payB, ...rightsB, ...placeB, ...moveB, ...neverB }))?.id).toBe("negotiation");
     expect(currentStep(S, withBoundaries(allA))?.id).toBe("review-a");
     // The review writes no key: it is answered once the boards step is — the job running, or the postings landed.

@@ -6,6 +6,7 @@ import type { CareerOpsSetupV2 } from "@/lib/careerops/types";
 import type { Profile } from "@/lib/types";
 import { applyCoachPatch, CoachWriteError } from "@/lib/engine/coach/write";
 import { isCoachKey } from "@/lib/engine/coach/keys";
+import { markStepSkipped } from "@/lib/engine/coach/session";
 import { findStep, scriptFor, validateStep, type StepValues } from "@/lib/engine/coach/script";
 import type { ProfilePortal } from "@/lib/jobhacking/sections";
 
@@ -16,7 +17,9 @@ export const dynamic = "force-dynamic";
 // exact path the model's update_profile takes: the step builds the patch from the member's values and the stored profile,
 // `applyCoachPatch` validates, merges key by key, derives and checks. The route never writes a key a step does not name.
 //   { coach, step, values, portal }        — the answer
-//   { coach, step, skip: true, portal }    — *I don't know yet*, the step's own skip values
+//   { coach, step, skip: true, portal }    — *I don't know yet*, the step's own skip values; the session records the skip
+//                                            (`skippedSteps`), since the profile takes no empty answer and the slot would
+//                                            otherwise ask the same step again (defect fixed 2026-12-01)
 export async function POST(req: NextRequest) {
   const m = await requireEngineMember(req);
   if (!m) return NextResponse.json({ ok: false }, { status: 403 });
@@ -42,7 +45,8 @@ export async function POST(req: NextRequest) {
   }
 
   const patch = step.patch(values, profile);
-  // A skip with nothing to write (the schema prunes empty answers) still counts: the next step's answer marks it.
+  // A skip writes nothing to the profile (the schema prunes empty answers): the session is its mark, and the slot moves on.
+  if (skip) await markStepSkipped(uid, script.coach, step.id);
   if (!Object.keys(patch).length && !step.progress) return NextResponse.json({ ok: true, skipped: true });
   try {
     const r = await applyCoachPatch({ uid, coach: script.coach, patch, ...(step.progress ? { progress: step.progress } : {}), portal });
