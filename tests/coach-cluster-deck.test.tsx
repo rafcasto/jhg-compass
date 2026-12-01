@@ -57,6 +57,7 @@ describe("ClusterDeck", () => {
     expect(card().querySelector("[data-evidence]")).toHaveTextContent("agile delivery · release management");
     expect(within(card()).getByRole("radio", { name: "Ship on time" })).toBeChecked();
     expect(card().querySelector("[data-anchor]")).toHaveTextContent("Ship on time · 9 of 12 postings");
+    expect(within(card()).getByRole("radio", { name: "Ship on time" }).closest("label")).toHaveTextContent("9 of 12"); // a full name a row, never a truncated segment
     expect(screen.getByText("Your role map")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("3 of 3 placed");
     expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled(); // the seed holds the rule (placed · complete · one primary): Continue follows the rule, not the walk — accepting the whole grouping is one tap

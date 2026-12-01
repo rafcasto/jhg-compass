@@ -27,7 +27,7 @@ export const clustersPayloadEmpty = (p: ClustersPayload): boolean => !p.titles.l
 
 export const ClustersSchema = z.object({
   clusters: z.array(z.object({
-    name: z.string().describe("The business problem the employer is hiring to solve — a short phrase, never a job title"),
+    name: z.string().describe("The business problem the employer is hiring to solve — at most five words, never a job title"),
     titles: z.array(z.string()).describe("The dealt titles that belong, exactly as given, most-posted first"),
     axes: z.array(z.string()).describe("The member's keepers that belong to this problem, exactly as given"),
     buys: z.string().describe("One sentence: what the employer buys when they hire for this"),

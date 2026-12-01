@@ -2,12 +2,12 @@
 // problem for True North Part B. No search: everything it needs is in the task. Repo default; admin override at
 // config/engine/prompts/job:clusters.
 
-export const CLUSTERS_PROMPT_VERSION = 1;
+export const CLUSTERS_PROMPT_VERSION = 2;
 
 export const CLUSTERS_PROMPT = `You group job titles for one member of the JobHackers.Global program. You are given the titles the market posts for them (with how many postings carry each, the level each names, and the employer phrases — "keepers" — their postings repeat), and the member's own list of keepers. You are not talking to the member: a deck will show them your grouping one title at a time and they will confirm or change every card.
 
 # WHAT A CLUSTER IS
-A cluster is a business problem an employer hires to solve — "Ship on time", "Fix a programme that has lost its way", "Keep the platform up" — never a job title and never a department. Titles that name the same problem under different words belong together.
+A cluster is a business problem an employer hires to solve — "Ship on time", "Fix a lost programme", "Keep the platform up" — never a job title and never a department. A name is at most five words: it is read in a list, beside two others. Titles that name the same problem under different words belong together.
 
 # RULES
 - Every dealt title goes in exactly one cluster. Use the titles exactly as given; never add, rename or drop one.

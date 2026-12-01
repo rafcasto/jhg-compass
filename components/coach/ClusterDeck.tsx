@@ -200,7 +200,7 @@ export default function ClusterDeck({ field: f, value, onChange, profile, draft,
     const openLeft = openTitles.length;
     return (
       <div className="space-y-4">
-        <p className="text-sm text-jh-mute">One title at a time. Tap the problem it is hired to solve — or New › for one not listed. Type a digit to go faster.</p>
+        <p className="text-sm text-jh-mute">One title at a time. Pick the problem it is hired to solve — or New › for one not listed. Type a digit to go faster.</p>
         {roleMap}
         <div className="border-t border-jh-line pt-4 space-y-4" data-card data-deck="A">
           <div className="space-y-1">
@@ -210,23 +210,35 @@ export default function ClusterDeck({ field: f, value, onChange, profile, draft,
             </div>
             {evidence.length > 0 && <p className="text-xs text-jh-mute" data-evidence>{evidence.join(" · ")}</p>}
           </div>
+          {/* A cluster's name is a sentence — three in one segmented row truncate to nothing (seen 2026-12-01); the choice is rows, deck C's grammar. */}
           <fieldset disabled={disabled} aria-label={`${title}: cluster`} className="min-w-0 disabled:opacity-60"
             onKeyDown={(e) => { const n = Number(e.key); if (Number.isInteger(n) && n >= 1 && n <= rows.length) { e.preventDefault(); place(title, n - 1, view.i); } }}>
-            <div className="flex w-full flex-wrap gap-1 rounded-sm bg-jh-mist p-1">
+            <ul className="divide-y divide-jh-line border-y border-jh-line">
               {rows.map((r, k) => {
                 const on = placedIn === k;
                 return (
-                  <label key={`${k}:${r.name}`} title={r.name || `Cluster ${k + 1}`} className={segment(on)}>
-                    <input type="radio" name={`cluster-${title}`} value={String(k)} checked={on} onChange={() => place(title, k, view.i)} className="sr-only" aria-label={r.name || `Cluster ${k + 1}`} />
-                    <span aria-hidden className="truncate">{k + 1} · {r.name || `Cluster ${k + 1}`}</span>
-                  </label>
+                  <li key={`${k}:${r.name}`}>
+                    <label className={`flex min-h-11 cursor-pointer items-baseline gap-3 py-3 ${on ? "-mx-2 rounded-xs bg-jh-mist px-2" : ""}`}>
+                      <input type="radio" name={`cluster-${title}`} value={String(k)} checked={on} onChange={() => place(title, k, view.i)} className="h-4 w-4 shrink-0 translate-y-0.5 accent-jh-ink" aria-label={r.name || `Cluster ${k + 1}`} />
+                      <span className="w-4 shrink-0 font-mono text-xs text-jh-mute" aria-hidden>{k + 1}</span>
+                      <span className="min-w-0 flex-1 text-[15px] text-jh-ink">{r.name || <span className="text-jh-mute">Cluster {k + 1} — unnamed</span>}</span>
+                      <span className="shrink-0 font-mono text-xs text-jh-mute">{coverageOf(r.titles, postings)} of {postings.length}</span>
+                    </label>
+                  </li>
                 );
               })}
               {rows.length < CLUSTER_CAPS.clusters && (
-                <button type="button" onClick={() => setNamingOpen(true)} className={segment(namingOpen)} aria-expanded={namingOpen}>New ›</button>
+                <li>
+                  <button type="button" onClick={() => setNamingOpen(true)} aria-expanded={namingOpen} aria-label="New ›" className="flex min-h-11 w-full items-baseline gap-3 py-3 text-left">
+                    <span className="h-4 w-4 shrink-0" aria-hidden />
+                    <span className="w-4 shrink-0" aria-hidden />
+                    <span className="min-w-0 flex-1 text-[15px] text-jh-ink">New ›</span>
+                    <span className="shrink-0 text-xs text-jh-mute">a problem not listed</span>
+                  </button>
+                </li>
               )}
-            </div>
-            <p className="mt-1.5 text-xs text-jh-mute" data-anchor>{placedIn >= 0 ? `${rows[placedIn].name || `Cluster ${placedIn + 1}`} · ${coverageOf(rows[placedIn].titles, postings)} of ${postings.length} postings` : suggestion ? `Suggested: ${suggestion}` : "No suggestion yet — place it, or tap New ›"}</p>
+            </ul>
+            <p className="mt-1.5 text-xs text-jh-mute" data-anchor>{placedIn >= 0 ? `${rows[placedIn].name || `Cluster ${placedIn + 1}`} · ${coverageOf(rows[placedIn].titles, postings)} of ${postings.length} postings` : suggestion ? `Suggested: ${suggestion}` : "No suggestion yet — pick a row, or New ›"}</p>
           </fieldset>
           {namingOpen && (
             <div className="space-y-2" data-new-cluster>
