@@ -28,8 +28,8 @@ export interface CoachSession {
   searchErrors?: Record<string, number>;
   /** The member started this coach past its gate (decision 2026-11-25): the coaches that were not complete then. Every turn's operator note carries them. */
   gateSkipped?: string[];
-  /** The scripted steps the member skipped (*I don't know yet*, 2026-12-01): a skip writes nothing to the profile, so this is its mark — `StepContext.skipped`. Goes with the session on Start over. */
-  skippedSteps?: string[];
+  /** The scripted steps answered with nothing for the profile to hold (2026-12-01) — a skip (*I don't know yet*) or a review (*Looks right*): this is their mark, `StepContext.recorded`. Goes with the session on Start over. */
+  recordedSteps?: string[];
 }
 
 const ref = (uid: string, coach: CoachKey) => adminDb().doc(`users/${uid}/coachSessions/${coach}`);
@@ -53,9 +53,9 @@ export async function saveSession(uid: string, coach: CoachKey, next: CoachSessi
   await ref(uid, coach).set(next);
 }
 
-/** *I don't know yet* on a scripted step: the session is the skip's only mark (the profile takes no empty answer). Creates the session document when there is none yet. */
-export async function markStepSkipped(uid: string, coach: CoachKey, stepId: string): Promise<void> {
-  await ref(uid, coach).set({ skippedSteps: FieldValue.arrayUnion(stepId) }, { merge: true });
+/** A skipped or reviewed scripted step: the session is its only mark (the profile takes no empty answer, a review writes no key). Creates the session document when there is none yet. */
+export async function recordStep(uid: string, coach: CoachKey, stepId: string): Promise<void> {
+  await ref(uid, coach).set({ recordedSteps: FieldValue.arrayUnion(stepId) }, { merge: true });
 }
 
 /** Start over: the transcript goes, the profile stays (docs/UX_COACH.md §7). */

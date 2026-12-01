@@ -22,13 +22,13 @@ const isAvailable = (step: Step, p: ProfileFile, ctx: StepContext) => !step.avai
 
 /**
  * A step is answered when the profile holds its answer — or, for a step the member may skip (*I don't know yet*; the
- * schema prunes an empty answer, so a skip writes nothing to the profile and the session records it, `ctx.skipped`) and
- * for a review step (a save point writes no key of its own), when any later step of the script is answered.
+ * schema prunes an empty answer) and for a review step (*Looks right*; a save point writes no key of its own), when the
+ * session records the step (`ctx.recorded` — the route writes it) or when any later step of the script is answered.
  */
 export function stepDone(script: CoachScript, step: Step, p: ProfileFile, ctx: StepContext = EMPTY_CONTEXT): boolean {
   if (step.done(p, ctx)) return true;
   if (!step.skipValues && step.kind !== "review") return false;
-  if (step.skipValues && ctx.skipped?.includes(step.id)) return true;
+  if (ctx.recorded?.includes(step.id)) return true;
   const i = script.steps.indexOf(step);
   return script.steps.slice(i + 1).some((s) => s.done(p, ctx));
 }

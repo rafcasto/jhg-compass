@@ -113,7 +113,7 @@ describe("StepTranscript", () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const profile: ProfileFile = { version: 1, jhg: { trueNorth: { boundaries: { currency: "NZD", salaryLower: "140,000", salaryUpper: "170,000", salaryFloor: "130,000" } } } };
-    render(<StepTranscript script={S} profile={profile} ctx={{ jobs: [], skipped: ["culture"] }} portal="jobhacking" jobHref="/jobhacking/true-north" onChange={onChange} />);
+    render(<StepTranscript script={S} profile={profile} ctx={{ jobs: [], recorded: ["culture"] }} portal="jobhacking" jobHref="/jobhacking/true-north" onChange={onChange} />);
     expect(screen.getByText("Culture: I don't know yet")).toBeInTheDocument();
     expect(screen.getByText("Skipped for now")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "View ›" })).toHaveLength(1); // nothing was written for culture — no View ›
