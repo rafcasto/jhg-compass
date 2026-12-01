@@ -56,21 +56,62 @@ describe("StepSlot", () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it("buckets the repeated titles one row each, and refuses a list with no exclude", async () => {
+  it("sorts the repeated titles as a deck — one card, a tap sorts it and the next takes the slot — and refuses a list with no exclude", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
     const postings = [{ title: "Delivery Lead" }, { title: "Delivery Lead" }, { title: "Head of Delivery" }, { title: "Head of Delivery" }, { title: "Scrum Master" }, { title: "Scrum Master" }];
     render(<StepSlot step={findStep(S, "titles")!} profile={{ version: 1, jhg: { trueNorth: { postings } } }} onSubmit={onSubmit} />);
-    const rows = screen.getAllByRole("group", { name: /: Titles$/ });
-    expect(rows.map((g) => g.getAttribute("aria-label"))).toEqual(["Delivery Lead: Titles", "Head of Delivery: Titles", "Scrum Master: Titles"]);
-    await user.click(within(rows[0]).getByRole("button", { name: "Target" }));
-    await user.click(within(rows[1]).getByRole("button", { name: "Analog" }));
-    await user.click(within(rows[2]).getByRole("button", { name: "Target" }));
+    const card = () => document.querySelector("[data-card]") as HTMLElement;
+    // One card at a time: the title as the hero with its count, one group of three, nothing sorted yet.
+    expect(card()).toHaveTextContent("Delivery Lead");
+    expect(card()).toHaveTextContent("in 2 postings");
+    expect(screen.queryByText("Head of Delivery")).toBeNull();
+    expect(screen.getAllByRole("group", { name: /: Titles$/ })).toHaveLength(1);
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByRole("status")).toHaveTextContent("0 of 3 sorted");
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    // The tap sorts the card into its bucket and the next card takes the slot.
+    await user.click(screen.getByRole("radio", { name: "Target" }));
+    expect(screen.getByText("Target · 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change Delivery Lead" }).closest("li")).toHaveClass("jh-flash");
+    expect(card()).toHaveTextContent("Head of Delivery");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    await user.click(screen.getByRole("radio", { name: "Analog" }));
+    expect(screen.getByText("Analog · 1")).toBeInTheDocument();
+    expect(card()).toHaveTextContent("Scrum Master");
+    await user.click(screen.getByRole("radio", { name: "Target" }));
+    // Everything sorted, but the rule holds: no exclude, no Continue.
+    expect(card()).toHaveTextContent("All 3 sorted");
+    expect(screen.getByRole("status")).toHaveTextContent("3 of 3 sorted");
     expect(screen.getByRole("alert")).toHaveTextContent("At least one title to exclude");
-    await user.click(within(rows[2]).getByRole("button", { name: "Exclude" }));
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    // A sorted row reopens its card; the change re-sorts it in place.
+    await user.click(screen.getByRole("button", { name: "Change Scrum Master" }));
+    expect(card()).toHaveTextContent("Scrum Master");
+    expect(screen.getByRole("radio", { name: "Target" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Exclude" }));
+    expect(screen.getByText("Exclude · 1")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(onSubmit).toHaveBeenCalledWith({ titles: { "Delivery Lead": "target", "Head of Delivery": "analog", "Scrum Master": "exclude" } });
+  });
+
+  it("skips a title for now — it goes to the back of the deck — and steps back to the card before", async () => {
+    const user = userEvent.setup();
+    const postings = [{ title: "A" }, { title: "A" }, { title: "B" }, { title: "B" }, { title: "C" }, { title: "C" }];
+    render(<StepSlot step={findStep(S, "titles")!} profile={{ version: 1, jhg: { trueNorth: { postings } } }} onSubmit={() => undefined} />);
+    const card = () => document.querySelector("[data-card]") as HTMLElement;
+    expect(card()).toHaveTextContent("A");
+    await user.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(card()).toHaveTextContent("B");
+    await user.click(screen.getByRole("radio", { name: "Target" }));
+    expect(card()).toHaveTextContent("C");
+    await user.click(screen.getByRole("radio", { name: "Exclude" }));
+    expect(card()).toHaveTextContent("A"); // the skipped one comes back last
+    expect(screen.queryByText("Skip for now")).toBeNull(); // the last open card cannot be skipped
+    await user.click(screen.getByRole("button", { name: "‹ Back" }));
+    expect(card()).toHaveTextContent("C");
+    expect(screen.getByRole("button", { name: "Next ›" })).toBeInTheDocument(); // a sorted card: Next keeps it
   });
 
   it("a job step's primary says what it starts, and needs no answer", () => {

@@ -6,6 +6,7 @@ import type { ProfileFile } from "@/lib/careerops/profile-file";
 import { asList, asRecord, asString, canContinue, splitList, stepFields, validateStep, type FieldValue, type JobLike, type Step, type StepField, type StepValues } from "@/lib/engine/coach/script";
 import { ENGINE_JOB_LABELS, type EngineJobType } from "@/lib/engine/keys";
 import JobStatus from "./JobStatus";
+import BucketDeck from "./BucketDeck";
 import { FIRST_JOB_ASIDE } from "./Transcript";
 
 // The step in the footer slot — where the composer was (docs/UX_SCRIPTED_COACH.md §2–§3). One question bold, the part's
@@ -131,23 +132,8 @@ function Field({ field: f, value, onChange, problem, disabled }: { field: StepFi
     );
   }
 
-  if (f.kind === "bucket") {
-    const r = asRecord(value);
-    return (
-      <fieldset>
-        <legend className="label">{f.label}</legend>
-        <ul className="divide-y divide-jh-line border-y border-jh-line">
-          {(f.rows ?? []).map((row) => (
-            <li key={row} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
-              <span className="min-w-0 flex-1 text-[15px] text-jh-ink">{row}</span>
-              <Segmented items={(f.options ?? []).map((o) => ({ key: o.value, label: o.label }))} value={r[row] ?? ""} onChange={(k) => onChange({ ...r, [row]: k })} label={`${row}: ${f.label}`} />
-            </li>
-          ))}
-        </ul>
-        {line}
-      </fieldset>
-    );
-  }
+  // A bucket is a deck — one row a card, as the scoring deck (docs/UX_COACH_SCORE_DECK.md): twelve Segmented rows overflowed the slot.
+  if (f.kind === "bucket") return <BucketDeck field={f} value={value} onChange={onChange} disabled={disabled} describedBy={describedBy}>{line}</BucketDeck>;
 
   // The input shows what was typed, spaces included — `asString` trims, and a controlled value that trims would eat the
   // space before the next word (defect fixed 2026-12-01). The trimmed form is for the counter and the write only.

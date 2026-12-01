@@ -190,17 +190,18 @@ const postingsRunning = (ctx: { jobs: readonly { type: string; status: string }[
 const boards: Step = {
   id: "boards", part: 1, sections: ["roles"], kind: "job", action: "Read the postings",
   aside: "The portal does the search; deciding is yours.",
-  question: "Which job boards do you already check?",
-  help: "The portal reads live postings for your competencies now — a minute or two. Add any titles you already have in mind.",
+  question: "Any titles already in mind?",
+  help: "The portal reads live postings for your competencies from the job boards' APIs now — a minute or two. Titles you add are searched too.",
+  // The boards field is gone (2026-12-01): the API-first postings job (lib/engine/sourcing) never read it — only the model's fallback
+  // search did — so asking *which boards do you check?* promised a search the portal does not do. The payload still carries `boards` when given.
   fields: [
-    { key: "boards", label: "Job boards", kind: "chips", optional: true, placeholder: "Seek, LinkedIn", max: 6 },
     { key: "titles", label: "Titles in mind", kind: "chips", optional: true, placeholder: "Delivery Lead, Head of Delivery", max: 6 },
   ],
   job: { type: POSTINGS_JOB, action: "Read the postings", payload: (v) => ({ ...(asList(v.boards).length ? { boards: asList(v.boards) } : {}), ...(asList(v.titles).length ? { titles: asList(v.titles) } : {}) }) },
   done: (p, ctx) => postingsOf(p).length > 0 || postingsRunning(ctx),
-  read: () => ({ boards: [], titles: [] }),
+  read: () => ({ titles: [] }),
   patch: () => ({}),
-  summary: (v) => [asList(v.boards).join(", "), asList(v.titles).length && `titles: ${asList(v.titles).join(", ")}`].filter(Boolean).join(" · ") || "Reading the postings",
+  summary: (v) => (asList(v.titles).length ? `titles in mind: ${asList(v.titles).join(", ")}` : "Reading the postings"),
 };
 
 const keepers: Step = {
@@ -228,10 +229,16 @@ const titles: Step = {
   question: "Which titles are yours?",
   help: "Every title your postings repeat — target, analog (the same work under another name) or exclude. At least one target and one exclude.",
   fields: (p) => {
-    const rows = repeatedTitles(postingsOf(p));
+    const postings = postingsOf(p);
+    const rows = repeatedTitles(postings);
     const t = p.jhg?.trueNorth?.titles ?? {};
     for (const x of [...(t.target ?? []), ...(t.analog ?? []), ...(t.exclude ?? [])]) if (!rows.some((r) => r.toLowerCase() === x.toLowerCase())) rows.push(x);
-    return [{ key: "titles", label: "Titles", kind: "bucket", rows, options: BUCKETS }];
+    // The card's mute line: how often the postings repeat the title.
+    const counts = new Map<string, number>();
+    for (const x of postings) { const k = x.title?.trim().toLowerCase(); if (k) counts.set(k, (counts.get(k) ?? 0) + 1); }
+    const rowHints: Record<string, string> = {};
+    for (const row of rows) { const n = counts.get(row.toLowerCase()) ?? 0; if (n > 0) rowHints[row] = n === 1 ? "in 1 posting" : `in ${n} postings`; }
+    return [{ key: "titles", label: "Titles", kind: "bucket", rows, rowHints, options: BUCKETS }];
   },
   available: (p, ctx) => postingsOf(p).length > 0 && !postingsRunning(ctx),
   validate: (v) => {

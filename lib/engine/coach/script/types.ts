@@ -29,6 +29,8 @@ export interface StepField {
   kind: FieldKind;
   /** pick · bucket: the choices; multi: the rows to tick. */
   options?: FieldOption[];
+  /** bucket: a mute line under a row's name — *in 4 postings*. */
+  rowHints?: Record<string, string>;
   /** bucket: the rows, each gets one of `options`. */
   rows?: string[];
   placeholder?: string;
