@@ -45,6 +45,8 @@ export default function StepTranscript({ script, profile, ctx, portal, uid, jobH
         }
         const sections = step.sections.map((k) => findJhSection(k)).filter((d): d is NonNullable<typeof d> => !!d);
         const linked = sections.find((d) => !d.only || d.only === portal);
+        // Skipped and still unanswered: the line says so — nothing was written, Change › reopens it.
+        const skipped = !step.done(profile, ctx) && !!step.skipValues;
         return (
           <div key={step.id} className="space-y-2">
             <div className="rounded-md bg-jh-mist px-4 py-3">
@@ -52,8 +54,8 @@ export default function StepTranscript({ script, profile, ctx, portal, uid, jobH
               <p className={body}>{step.summary(step.read(profile))}</p>
             </div>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-jh-ink">
-              <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 shrink-0 text-rb-green-dark" aria-hidden /> {step.kind === "review" ? "Saved" : `Updated ${sections.map((d) => d.label).join(", ") || "your profile"}`}</span>
-              {linked && <Link href={jhSectionHref(linked.key, base)} className="link text-sm">View ›</Link>}
+              <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 shrink-0 text-rb-green-dark" aria-hidden /> {step.kind === "review" ? "Saved" : skipped ? "Skipped for now" : `Updated ${sections.map((d) => d.label).join(", ") || "your profile"}`}</span>
+              {linked && !skipped && <Link href={jhSectionHref(linked.key, base)} className="link text-sm">View ›</Link>}
               {step.kind !== "review" && <button type="button" onClick={() => onChange(step)} className="text-sm text-jh-mute underline-offset-2 hover:text-jh-ink hover:underline">Change ›</button>}
             </p>
           </div>

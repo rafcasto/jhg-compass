@@ -46,7 +46,11 @@ export type StepValues = Record<string, FieldValue | undefined>;
 
 /** What a step needs to know beyond the profile: the member's recent engine jobs (a job step waits on one). */
 export interface JobLike { id: string; type: string; status: string; createdAt?: number; endedAt?: number; result?: unknown; error?: string }
-export interface StepContext { jobs: readonly JobLike[] }
+export interface StepContext {
+  jobs: readonly JobLike[];
+  /** The steps the member skipped (*I don't know yet*) on this coach's session — a skip writes nothing, so the session is its mark (defect fixed 2026-12-01). */
+  skipped?: readonly string[];
+}
 
 export interface StepJob {
   type: EngineJobType;

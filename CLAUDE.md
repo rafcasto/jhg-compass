@@ -165,7 +165,9 @@
   completedSteps`) hands over to the model conversation when the script has nothing left to ask — Coach 2 is scripted through Part A and the
   deterministic half of Part B (postings job · keepers by phrase frequency · title buckets); clusters and Part C stay with the conversation until
   their draft and research jobs exist. **Coach 4 (Story Bank) stays a conversation by decision** — the interview is the product there. A skippable
-  step (*I don't know yet*) leaves no mark (the schema prunes empty answers): it counts as answered once a later step is. Never add a free-text
+  step (*I don't know yet*) writes nothing to the profile (the schema prunes empty answers); **the session is its mark** (`skippedSteps` on
+  `coachSessions/{coach}`, `StepContext.skipped`, defect fixed 2026-12-01 — without it the slot asked the same step again): it counts as answered
+  while the session records it or once a later step is, the transcript says *Skipped for now*, and *Start a coach over* forgets it. Never add a free-text
   composer to a scripted coach, never render the profile a second way in the panel, never let a step write a key its coach does not own.
 - **Share links** (decision 2026-11-07, `docs/UX_SHARE.md`): a JobHacking page — Narrative · True North · Target companies · Artefacts,
   one link each, never a section, never the Agents area — can be shared read-only at `/share/<token>` as a **document** (title, author
