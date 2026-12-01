@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { RUBRICS, rankRows } from "@/lib/engine/coach/rubrics";
 import { mergeSkillScores, skillOf } from "@/lib/engine/coach/skills";
-import { PLAYOFF_LINE, answerLine, applyTriage, leadOf, nextPair, pairCount, parsePlayed, playedMessage, playedRecap, seatsOf, storedSkills, triageCards, type PlayoffNote } from "@/lib/engine/coach/playoff";
+import { PLAYOFF_CATCHUP_LINE, PLAYOFF_LINE, answerLine, applyTriage, catchUpPlayoff, leadOf, nextPair, pairCount, parsePlayed, playedMessage, playedRecap, seatsOf, storedSkills, textBeforePlayoff, triageCards, type PlayoffNote } from "@/lib/engine/coach/playoff";
 import { applyEvent, emptyPending, pendingPlayoffOf, type TranscriptTurn } from "@/lib/engine/coach/transcript";
 import { recapOf } from "@/lib/engine/coach/turn";
 import { COACH_PROMPTS } from "@/lib/engine/coach/prompts";
@@ -169,6 +169,34 @@ describe("the record", () => {
     const done: TranscriptTurn[] = [...turns, { role: "member", text: "", at: 4, played }];
     expect(pendingPlayoffOf(done)).toBeNull();
     expect(recapOf(done)).toContain("Member: Triage and playoff — lead skills: Release, Comms, SQL");
+  });
+});
+
+describe("a conversation in flight when the playoff shipped", () => {
+  const stored = storedSkills(rows);
+  it("opens the playoff when the skills are scored, the lead skills are not, and no turn has shown it — and only then", () => {
+    const turns: TranscriptTurn[] = [{ role: "coach", text: "Teaching is loved but…", at: 1 }, { role: "member", text: "ok, what about Python?", at: 2 }];
+    const late = catchUpPlayoff({ skillScores: stored }, turns)!;
+    expect(late).not.toBeNull();
+    expect(late.rows.map((s) => s.item)).toEqual(rows.map((s) => s.item));
+    expect(late.cards.map((c) => c.id)).toEqual(["unproven:Release", "loved_not_paid:Teaching"]);
+    expect(catchUpPlayoff({ skillScores: stored, leadSkills: ["Release", "Comms", "SQL"] }, turns)).toBeNull(); // past the playoff
+    expect(catchUpPlayoff({ skillScores: stored }, [...turns, { role: "coach", text: PLAYOFF_LINE, at: 3, playoff: late }])).toBeNull(); // already shown
+    expect(catchUpPlayoff({ skillScores: stored.slice(0, 2) }, turns)).toBeNull(); // not a table
+    expect(catchUpPlayoff(undefined, turns)).toBeNull();
+    expect(PLAYOFF_CATCHUP_LINE).toContain("the lead skills aren't yet");
+  });
+
+  it("carries the member's words from the turn that opened it into the record, so the coach still answers them", () => {
+    const late = catchUpPlayoff({ skillScores: stored }, [])!;
+    const turns: TranscriptTurn[] = [{ role: "member", text: "ok, what about Python?", at: 2 }, { role: "coach", text: PLAYOFF_CATCHUP_LINE, at: 3, playoff: late }];
+    expect(textBeforePlayoff(turns, late)).toBe("ok, what about Python?");
+    expect(textBeforePlayoff([{ role: "member", text: "", at: 2, scored: { kind: "skills", rows } }, turns[1]], late)).toBeNull();
+    const r = parsePlayed({ answers: [{ id: "unproven:Release", choice: "out" }, { id: "loved_not_paid:Teaching", choice: "passion" }], picks: [{ pair: ["Comms", "Go"], winner: "Comms" }, { pair: ["SQL", "Excel"], winner: "SQL" }, { pair: ["Python", "Figma"], winner: "Python" }] }, late); // Go beats Jira on Love for the sixth seat
+    if (!r.ok) throw new Error(r.error);
+    const m = playedMessage(late, r.played, textBeforePlayoff(turns, late));
+    expect(m).toContain("Before the playoff I also said: “ok, what about Python?” — answer that too.");
+    expect(playedMessage(late, r.played)).not.toContain("Before the playoff");
   });
 });
 
