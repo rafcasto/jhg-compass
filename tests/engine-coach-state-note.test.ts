@@ -9,7 +9,7 @@ import type { JhgBlock } from "@/lib/careerops/types";
 const postings = Array.from({ length: 15 }, (_, i) => ({ title: i % 2 ? "Delivery Lead" : "Head of Delivery", url: `https://x.y/${i}` }));
 
 describe("storedNote", () => {
-  it("is True North's only, and says the steps come first while keepers or titles are missing", () => {
+  it("is True North's only, and says the steps come first while keepers, titles or clusters are missing", () => {
     expect(storedNote("narrative", undefined)).toBeNull();
     const n = storedNote("trueNorth", { trueNorth: { postings } } as JhgBlock)!;
     expect(n).toContain("postings: 15");
@@ -25,7 +25,7 @@ describe("storedNote", () => {
     expect(n1).toContain("keepers: agile delivery · release management · stakeholder management");
     expect(n1).toContain("titles — target: Delivery Lead; analog: Head of Delivery; exclude: Scrum Master");
     expect(n1).toContain("clusters: none yet");
-    expect(n1).toContain("Next: Part B · clusters");
+    expect(n1).toContain("Next: the steps in this panel ask for"); // the clusters are a step too (docs/UX_COACH_CLUSTER_DECK.md)
     const clusters = [{ name: "Ship on time", titles: ["Delivery Lead"], axes: ["agile delivery"], buys: "Predictable releases", level: "Senior", fit: "primary" as const }, { name: "Fix the process", titles: ["Head of Delivery"], axes: ["release management"], buys: "Order", level: "Lead", fit: "secondary" as const }];
     const n2 = storedNote("trueNorth", { trueNorth: { ...tn, clusters } } as JhgBlock)!;
     expect(n2).toContain("clusters: Ship on time (primary) · Fix the process");

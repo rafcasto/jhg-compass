@@ -42,7 +42,7 @@ export const isEngineModel = (v: unknown): v is EngineModelId => ENGINE_MODELS.s
 // A job is one unit of queued work (docs/CAREER_OPS_CLAUDE.md §2) — or a parent
 // of several units. The list grows as CareerOps modules are ported; `ping` is
 // the smoke test that proves queue → run → Firestore end to end.
-export const ENGINE_JOB_TYPES = ["ping", "postings", "companies"] as const;
+export const ENGINE_JOB_TYPES = ["ping", "postings", "companies", "clusters"] as const;
 export type EngineJobType = (typeof ENGINE_JOB_TYPES)[number];
 export const isEngineJobType = (t: unknown): t is EngineJobType => (ENGINE_JOB_TYPES as readonly string[]).includes(t as string);
 
@@ -52,10 +52,12 @@ export const ENGINE_JOB_LABELS: Record<EngineJobType, string> = {
   postings: "Reading postings",
   // Target companies Part A as a job (docs/SEARCH_TO_API_ASSESSMENT_2026-11-17.md §2 row 5): the job boards grouped by employer + the industry-led proposal, every link opened by code.
   companies: "Sourcing companies",
+  // True North Part B's grouping as a draft job (docs/UX_COACH_CLUSTER_DECK.md §2): one structured call, no search; seeds the deck, writes nothing.
+  clusters: "Grouping your titles",
 };
 
 // Which agent a job runs on (its model, effort and prompt). ping runs no model.
-export const ENGINE_JOB_AGENT: Partial<Record<EngineJobType, EngineAgent>> = { postings: "researcher", companies: "researcher" };
+export const ENGINE_JOB_AGENT: Partial<Record<EngineJobType, EngineAgent>> = { postings: "researcher", companies: "researcher", clusters: "researcher" };
 
 export const ENGINE_JOB_STATUSES = ["queued", "running", "done", "failed", "cancelled"] as const;
 export type EngineJobStatus = (typeof ENGINE_JOB_STATUSES)[number];
