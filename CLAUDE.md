@@ -168,7 +168,10 @@
   step (*I don't know yet*) writes nothing to the profile (the schema prunes empty answers) and a review step (*Looks right*) writes no key; **the
   session is their mark** (`recordedSteps` on `coachSessions/{coach}`, `StepContext.recorded`, written by `/api/coach/step`; defects fixed 2026-12-01 —
   without it the slot asked the same step again): such a step counts as answered while the session records it or once a later step is, a skipped one
-  reads *Skipped for now* in the transcript, and *Start a coach over* forgets the record. Never add a free-text
+  reads *Skipped for now* in the transcript, and *Start a coach over* forgets the record. **A step's write lands beside the steps before it**
+  (defects fixed 2026-12-01, `tests/engine-coach-write-steps.test.ts`): `mergeOwnBlocks` in `applyCoachPatch` merges a map inside the coach's
+  `jhg` block by key (`boundaries`, `titles`), so three keys of `boundaries` never replace the rest; and the derived `goal` goes through
+  `goalWrites` to the home in effect — never `maletaToSetupPatch`'s role-only intake rule, which dropped Part A's `goal.salary`. Never add a free-text
   composer to a scripted coach, never render the profile a second way in the panel, never let a step write a key its coach does not own.
 - **Share links** (decision 2026-11-07, `docs/UX_SHARE.md`): a JobHacking page — Narrative · True North · Target companies · Artefacts,
   one link each, never a section, never the Agents area — can be shared read-only at `/share/<token>` as a **document** (title, author
