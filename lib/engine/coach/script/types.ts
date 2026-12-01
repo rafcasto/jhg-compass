@@ -48,8 +48,12 @@ export type StepValues = Record<string, FieldValue | undefined>;
 export interface JobLike { id: string; type: string; status: string; createdAt?: number; endedAt?: number; result?: unknown; error?: string }
 export interface StepContext {
   jobs: readonly JobLike[];
-  /** The steps the member skipped (*I don't know yet*) on this coach's session — a skip writes nothing, so the session is its mark (defect fixed 2026-12-01). */
-  skipped?: readonly string[];
+  /**
+   * The steps this coach's session records as answered because the profile cannot: a skip (*I don't know yet*, the schema
+   * prunes the empty answer) and a review (*Looks right*, a save point that writes no key). Without the record the slot
+   * asked the same step again (defects fixed 2026-12-01).
+   */
+  recorded?: readonly string[];
 }
 
 export interface StepJob {

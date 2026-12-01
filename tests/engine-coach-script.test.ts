@@ -56,11 +56,14 @@ describe("the True North script", () => {
     // A skipped culture writes nothing to the profile: the session's record of the skip moves the slot on (defect fixed
     // 2026-12-01 — without it the slot asked the same step again), and the next answer marks it as well.
     const upToMove = withBoundaries({ ...payB, ...rightsB, ...placeB, ...moveB });
-    expect(currentStep(S, upToMove, { jobs: [], skipped: ["culture"] })?.id).toBe("never");
-    expect(completedSteps(S, upToMove, { jobs: [], skipped: ["culture"] }).map((s) => s.id)).toContain("culture");
-    expect(currentStep(S, upToMove, { jobs: [], skipped: ["pay"] })?.id).toBe("culture"); // a step that cannot be skipped ignores the record
+    expect(currentStep(S, upToMove, { jobs: [], recorded: ["culture"] })?.id).toBe("never");
+    expect(completedSteps(S, upToMove, { jobs: [], recorded: ["culture"] }).map((s) => s.id)).toContain("culture");
+    expect(currentStep(S, upToMove, { jobs: [], recorded: ["pay"] })?.id).toBe("culture"); // a step that cannot be skipped ignores the record
     expect(currentStep(S, withBoundaries({ ...payB, ...rightsB, ...placeB, ...moveB, ...neverB }))?.id).toBe("negotiation");
     expect(currentStep(S, withBoundaries(allA))?.id).toBe("review-a");
+    // Looks right writes no key: the session's record moves the slot to the boards step (defect fixed 2026-12-01).
+    expect(currentStep(S, withBoundaries(allA), { jobs: [], recorded: ["review-a"] })?.id).toBe("boards");
+    expect(completedSteps(S, withBoundaries(allA), { jobs: [], recorded: ["review-a"] }).map((s) => s.id)).toContain("review-a");
     // The review writes no key: it is answered once the boards step is — the job running, or the postings landed.
     const running: JobLike[] = [{ id: "j1", type: "postings", status: "running" }];
     expect(currentStep(S, withBoundaries(allA), { jobs: running })).toBeNull();

@@ -5,6 +5,8 @@ import { PROFILE_VERSION, mergeProfile, profileFromSetup, profileToSetupPatch, p
 import { validateProfileFile } from "@/lib/careerops/profile-schema";
 import { buildPortalsYaml } from "@/lib/careerops/portals-yaml";
 import { buildSetupProfileYaml } from "@/lib/careerops/setup-yaml";
+import { goalWrites } from "@/lib/careerops/goal-save";
+import type { Goal } from "@/lib/goal";
 import type { CareerOpsSetupV2, JhgCompany, JhgTargetCompanies } from "@/lib/careerops/types";
 import { deriveCompanyLists } from "./lists";
 import { deriveTrueNorth } from "./derive-true-north";
@@ -129,18 +131,25 @@ export async function applyCoachPatch(input: CoachWriteInput): Promise<CoachWrit
     if (stamp[coach]) stamp[coach] = { ...stamp[coach], status: existingStamp?.status === "complete" ? "complete" : "in_progress" };
     merged = mergeProfile(current, shaped);
   }
-  const step = profileToSetupPatch(merged).setup;
+  // One goal (decision 2026-11-07, lib/careerops/goal-save.ts): a file's goal becomes the intake override only when it names a role,
+  // which dropped Part A's derived `goal.salary` and would flip the source at Part C. The coach's goal goes to the home in effect
+  // instead — the Compass goal on users/{uid}, or the intake goal while that is in effect (defect fixed 2026-12-01).
+  const { goalSource: _goalSource, intakeGoal: _intakeGoal, ...stepRest } = profileToSetupPatch(merged).setup;
+  const goalW = incoming.goal && merged.goal ? goalWrites({ setup, profile }, merged.goal as Goal, now) : null;
+  const step: Partial<CareerOpsSetupV2> = { ...stepRest, ...(goalW?.setupPatch ?? {}) };
   const after: Partial<CareerOpsSetupV2> = { ...(setup ?? {}), ...step };
   const rows = jhFilePreview(coach, shaped, setup, after, profile, { portal });
   const name = jhFileName(coach, shaped);
-  const accountAfter = jhFileProfile(coach, shaped, profile);
+  const accountShaped = jhFileProfile(coach, shaped, profile);
+  const accountAfter: Profile | null | undefined = goalW?.profilePatch ? { ...(accountShaped ?? profile ?? { email: "" }), ...goalW.profilePatch } : accountShaped;
 
   const write: Record<string, unknown> = { ...step, profileYaml: buildSetupProfileYaml({ profile: accountAfter, setup, overrides: step }), updatedAt: now };
   if (step.portals) write.portalsYaml = buildPortalsYaml(step.portals);
   await db.doc(`users/${uid}/careerOps/setup`).set(write, { merge: true });
-  // First and last name are the account's, not the profile's (docs/UX_JOBHACKING.md §4).
+  // First and last name are the account's, not the profile's (docs/UX_JOBHACKING.md §4); so is the Compass goal.
   const nameChanged = !!name && (name.firstName !== (profile?.firstName ?? "") || name.lastName !== (profile?.lastName ?? ""));
-  if (name && nameChanged) await db.doc(`users/${uid}`).set(name, { merge: true });
+  const account: Record<string, unknown> = { ...(name && nameChanged ? name : {}), ...(goalW?.profilePatch ?? {}) };
+  if (Object.keys(account).length) await db.doc(`users/${uid}`).set(account, { merge: true });
 
   const changed = rows.filter((r) => r.inFile && r.kind !== "keep");
   const seen = new Set<string>();
@@ -168,18 +177,27 @@ function stripToCoach(merged: ProfileFile, shaped: ProfileFile): ProfileFile {
 /** The jhg working block each coach owns; storyBank and masterCv share `artefacts`, which mergeProfile already merges by key. */
 const JHG_BLOCK: Partial<Record<CoachKey, "narrative" | "trueNorth" | "targetCompanies">> = { narrative: "narrative", trueNorth: "trueNorth", targetCompanies: "targetCompanies" };
 
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
 /**
  * mergeProfile replaces a coach's jhg working block and the `linkedin` map whole (they belong to one
  * owner — right for a file, wrong for a conversation that writes them in parts). So before the merge,
- * what the coach sends is laid over what is stored, one key deep: Part B's postings never wipe Part A's
- * boundaries; the About section never wipes the Headline. A list or a nested map is still taken whole.
+ * what the coach sends is laid over what is stored: one key deep, and a map inside the block (boundaries,
+ * titles) by key as well — the scripted steps write `boundaries` three or four keys at a time, and a step
+ * that replaced it whole wiped the steps before it (defect fixed 2026-12-01). Part B's postings never wipe
+ * Part A's boundaries; the About section never wipes the Headline. A list is still taken whole.
  */
-function mergeOwnBlocks(incoming: Record<string, unknown>, current: ProfileFile, coach: CoachKey): void {
+export function mergeOwnBlocks(incoming: Record<string, unknown>, current: ProfileFile, coach: CoachKey): void {
   const block = JHG_BLOCK[coach];
   const jhgIn = incoming.jhg as Record<string, unknown>;
-  if (block && jhgIn[block] && typeof jhgIn[block] === "object") {
+  if (block && isMap(jhgIn[block])) {
     const stored = (current.jhg as Record<string, unknown> | undefined)?.[block];
-    if (stored && typeof stored === "object") jhgIn[block] = { ...(stored as Record<string, unknown>), ...(jhgIn[block] as Record<string, unknown>) };
+    if (isMap(stored)) {
+      const inc = jhgIn[block] as Record<string, unknown>;
+      const out: Record<string, unknown> = { ...stored };
+      for (const [k, v] of Object.entries(inc)) out[k] = isMap(v) && isMap(stored[k]) ? { ...stored[k], ...v } : v;
+      jhgIn[block] = out;
+    }
   }
   if (coach === "linkedin" && incoming.linkedin && typeof incoming.linkedin === "object" && current.linkedin) {
     incoming.linkedin = { ...(current.linkedin as unknown as Record<string, unknown>), ...(incoming.linkedin as Record<string, unknown>) };

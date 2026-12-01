@@ -147,7 +147,7 @@ export default function CoachPanel({ portal }: { portal: ProfilePortal }) {
   const cvFirst = !!coach && coachStartsFromCv(coach.key) && !setup?.cvMarkdown?.trim() && notStarted && !sessionLoading;
   const file = profileFromSetup({ profile, setup });
   const script = coach && coach.ready && !missing.length ? scriptFor(coach.key) : null;
-  const ctx = { jobs, skipped: session?.skippedSteps ?? [] };
+  const ctx = { jobs, recorded: session?.recordedSteps ?? [] };
   const scriptStep: Step | null = script ? (reopen && findStep(script, reopen)) || currentStep(script, file, ctx) : null;
   const waiting = script && !scriptStep ? waitingOn(script, file, ctx) : null;
   const scripted = !!script && !!(scriptStep || waiting);
