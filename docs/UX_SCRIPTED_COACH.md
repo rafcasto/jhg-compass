@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-25. **Status:** design of record (decision C, `docs/DECISION_PROFILE_INTERFACE_2026-11-25.md`). **Built the same day,
 first PR (`feat/scripted-coach`):** the engine (`lib/engine/coach/script/`), `StepSlot` and `StepTranscript`, `POST /api/coach/step`, and Coach 2's
-script through Part A and the deterministic half of Part B; the panel hands over to the conversation for the clusters and Part C until their jobs exist. Companion to `docs/UX_JOURNEY_SCRIPTED_COACH.md`
+script through Part A and the deterministic half of Part B; the panel hands over to the conversation for the clusters and Part C until their jobs exist — and every turn of that conversation carries an operator note of what the steps stored (`lib/engine/coach/state-note.ts`), since the model otherwise reads the profile once, at its first turn, and a session that began earlier never hears of the steps' keys (defect fixed 2026-12-01). Companion to `docs/UX_JOURNEY_SCRIPTED_COACH.md`
 (which hand owns each step: member · code · agent). This note does two things: re-runs the journey map of
 `docs/UX_JOURNEY_JOBHACKING.md` with the predefined-question coach in place of the model conversation, and designs the panel
 that carries it — Refactoring UI applied, scored, through the existing system (`docs/UX_AUDIT_COMPASS_TABS.md §0`,

@@ -140,7 +140,9 @@
   that a job exists for; never put search results in the transcript. **The operator names the step's job every turn until it has run** (`lib/engine/coach/research-due.ts`,
   `TurnContext.researchDue`): an older conversation replays the coach searching for itself, and the model follows that precedent over the
   prompt — so the note says which `run_research` kind the step calls for, from the stored profile and the recent jobs. Add a line there when a
-  new job type lands. **A failed search is said, never improvised around** (2026-11-17,
+  new job type lands. **The operator says what is stored, every turn** (2026-12-01, `lib/engine/coach/state-note.ts`, `TurnContext.stored`): only the first
+  message carries the profile, so a conversation that began before the scripted steps landed never heard of their keys and Haiku asked the member to
+  re-upload a file; the note lists the coach's inputs as code reads them (counts, names, *Next:*) — add a coach's lines there, never a count to the prompt. **A failed search is said, never improvised around** (2026-11-17,
   `docs/SEARCH_TO_API_ASSESSMENT_2026-11-17.md`): the turn route reads `web_search_tool_result` error blocks (`searchErrorsOf`), records the
   codes on the coach turn and the session, and the operator note (`searchErrorNote`) tells the model to say so — a "while the tool is
   unavailable" with a list from memory is the defect. Every remaining coach search has a verdict in that assessment; build its PRs in order. **Sourcing is an API call
