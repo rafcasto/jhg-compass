@@ -214,7 +214,11 @@ describe("mergeSkillScores", () => {
 describe("the Narrative prompt", () => {
   it("hands the triage and the playoff to the portal and never asks the model to pick or write the lead skills", () => {
     const t = COACH_PROMPTS.narrative.text;
-    expect(COACH_PROMPTS.narrative.version).toBe(10);
+    expect(COACH_PROMPTS.narrative.version).toBe(11);
+    // v11: the bridge story's four blanks are asked one a turn, each with the shape and an example — prescriptive for a small model.
+    expect(t).toContain("Your bridge story will read: I was [X], I did [Y], now I do [Z] because [W]. Four blanks, one at a time.");
+    expect(t).toContain("2. \"Y — what did you do there that mattered?");
+    expect(t).not.toContain("Ask four things, one at a time: where do they come from");
     // v10: the headline's two blanks are asked with the shape and examples in view — never a bare "who do you help?"
     expect(t).toContain("Your headline will read: I help [who] achieve [outcome] through [competency 1] and [competency 2]. Two blanks to fill.");
     expect(t).toContain("e.g. 'mid-size SaaS companies'");
