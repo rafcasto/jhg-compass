@@ -25,7 +25,9 @@ export function storedNote(coach: CoachKey, jhg: JhgBlock | undefined | null): s
     : !clusters.length
       ? "Part B · clusters — group the target and analog titles above into 2–3 clusters, each axis one of the keepers above, and show the one table."
       : !industries.length
-        ? "Part C · industries — growing industries in the member's region that buy the primary cluster's problem, sourced."
+        ? "Part C · industries — the portal's: call run_research with kind \"industries\" (sources[] when the member named one they trust), tell the member it takes a minute or two, ask something useful meanwhile, and end your turn. Never search for growth figures yourself."
+        : !industries.some((i) => (i.subSectors ?? []).some((s) => s.confirmed === "Y"))
+          ? "the industries are on the page, unconfirmed — ask the member which two or three to keep, first one first; on their answer call update_profile with industries holding those rows in that order, each kept sub-sector with confirmed \"Y\" — the portal keeps its own numbers and links."
         : !companyType
           ? "the company type, in one phrase."
           : "hand over — call update_profile with progress \"complete\".";
@@ -35,7 +37,7 @@ export function storedNote(coach: CoachKey, jhg: JhgBlock | undefined | null): s
     `- keepers: ${list(keepers)}`,
     `- titles — target: ${list(t.target)}; analog: ${list(t.analog)}; exclude: ${list(t.exclude)}`,
     `- clusters: ${clusters.length ? clusters.map((c) => `${c.name}${c.fit === "primary" ? " (primary)" : ""}`).join(" · ") : "none yet"}`,
-    `- industries: ${industries.length ? industries.map((i) => i.name).join(" · ") : "none yet"}`,
+    `- industries: ${industries.length ? industries.map((i) => `${i.name}${(i.subSectors ?? []).some((s) => s.confirmed === "Y") ? " (confirmed)" : ""}`).join(" · ") : "none yet"}`,
     `- company type: ${companyType || "none yet"}`,
     `Next: ${next}`,
   ].join("\n");

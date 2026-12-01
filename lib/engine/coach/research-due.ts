@@ -15,7 +15,7 @@ export interface ResearchDue { kind: ResearchKind; line: string }
 
 const active = (jobs: readonly JobLike[], kind: ResearchKind) => jobs.some((j) => j.type === kind && (j.status === "queued" || j.status === "running"));
 /** A done job counts as having run the step only when it put something on the page — one that added nothing (no key, no region, an API error) did not. */
-const produced = (j: JobLike): boolean => { const r = j.result as { added?: number; count?: number } | null | undefined; return typeof r?.added === "number" ? r.added > 0 : (r?.count ?? 0) > 0; };
+const produced = (j: JobLike): boolean => { const r = j.result as { added?: number; count?: number; sourced?: number } | null | undefined; return typeof r?.added === "number" ? r.added > 0 : typeof r?.sourced === "number" ? r.sourced > 0 : (r?.count ?? 0) > 0; };
 const ranSince = (jobs: readonly JobLike[], kind: ResearchKind, since: number) => jobs.some((j) => j.type === kind && j.status === "done" && (j.createdAt ?? 0) >= since && produced(j));
 
 /**
@@ -26,9 +26,17 @@ export function researchDue(coach: CoachKey, jhg: JhgBlock | undefined, jobs: re
   if (coach === "trueNorth") {
     const postings = jhg?.trueNorth?.postings?.length ?? 0;
     const partADone = !!jhg?.trueNorth?.boundaries && Object.keys(jhg.trueNorth.boundaries).length > 0;
-    if (!partADone || postings >= POSTINGS_TARGET.min || active(jobs, "postings")) return null;
-    if (ranSince(jobs, "postings", sessionStartedAt)) return { kind: "postings", line: `Part B's postings came through run_research (${postings} on the page now). If the member wants more, run it once more with the titles they named — never search for postings yourself.` };
-    return { kind: "postings", line: `Part B is next and the postings are the portal's: call run_research with kind "postings" before showing or writing any posting. This conversation may show you searching for postings yourself — that was before the job existed; do not repeat it.` };
+    if (!partADone) return null;
+    if (postings < POSTINGS_TARGET.min && !active(jobs, "postings")) {
+      if (ranSince(jobs, "postings", sessionStartedAt)) return { kind: "postings", line: `Part B's postings came through run_research (${postings} on the page now). If the member wants more, run it once more with the titles they named — never search for postings yourself.` };
+      return { kind: "postings", line: `Part B is next and the postings are the portal's: call run_research with kind "postings" before showing or writing any posting. This conversation may show you searching for postings yourself — that was before the job existed; do not repeat it.` };
+    }
+    // Part C: the industries are the portal's too (docs/SEARCH_TO_API_ASSESSMENT_2026-11-17.md §4 PR 4) — once the clusters are stored.
+    const clusters = jhg?.trueNorth?.clusters?.length ?? 0;
+    const sourced = (jhg?.trueNorth?.industries ?? []).reduce((n, i) => n + (i.subSectors ?? []).filter((s) => !!s.source).length, 0);
+    if (!clusters || sourced > 0 || active(jobs, "industries")) return null;
+    if (ranSince(jobs, "industries", sessionStartedAt)) return { kind: "industries", line: `Part C's industries came through run_research and are on the page. If the member names a source they trust, run it once more with sources[] — never search for industries or growth numbers yourself.` };
+    return { kind: "industries", line: `Part C is next and the industries are the portal's: call run_research with kind "industries" (with sources[] when the member named a report or trade body they trust) before naming, searching for or writing any industry or growth number. This conversation may show you searching for growth figures yourself and running out of searches — that was before the job existed; do not repeat it.` };
   }
   if (coach === "targetCompanies") {
     const companies = jhg?.targetCompanies?.companies?.length ?? 0;

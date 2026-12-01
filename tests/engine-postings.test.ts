@@ -62,11 +62,11 @@ describe("the postings job", () => {
 
 describe("run_research — the coach starts a job, not a search", () => {
   it("is True North's tool, for postings, beside update_profile — fixed for the conversation", () => {
-    expect(COACH_RESEARCH.trueNorth).toEqual(["postings"]);
+    expect(COACH_RESEARCH.trueNorth).toEqual(["postings", "industries"]);
     expect(runResearchTool("narrative")).toBeNull();
     const t = runResearchTool("trueNorth")!;
     expect(t.name).toBe(RUN_RESEARCH);
-    expect((t.input_schema.properties.kind as { enum: string[] }).enum).toEqual(["postings"]);
+    expect((t.input_schema.properties.kind as { enum: string[] }).enum).toEqual(["postings", "industries"]);
     expect(coachTools("trueNorth").map((x) => x.name)).toEqual(["update_profile", "run_research"]);
     expect(coachTools("linkedin").map((x) => x.name)).toEqual(["update_profile"]);
     expect(isResearchKind("postings")).toBe(true);
@@ -74,7 +74,7 @@ describe("run_research — the coach starts a job, not a search", () => {
     expect(COACH_RESEARCH.targetCompanies).toEqual(["companies"]);
     expect(COACH_PROMPTS.trueNorth.text).toContain('run_research with kind "postings"');
     expect(COACH_PROMPTS.trueNorth.text).not.toContain("You do the research, in this conversation");
-    expect(COACH_PROMPTS.trueNorth.version).toBe(7);
+    expect(COACH_PROMPTS.trueNorth.version).toBe(8);
   });
 
   it("rides the stream as a job event and lands on the coach's turn", () => {

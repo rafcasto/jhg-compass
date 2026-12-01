@@ -30,7 +30,9 @@ describe("storedNote", () => {
     const n2 = storedNote("trueNorth", { trueNorth: { ...tn, clusters } } as JhgBlock)!;
     expect(n2).toContain("clusters: Ship on time (primary) · Fix the process");
     expect(n2).toContain("Next: Part C · industries");
-    const industries = [{ name: "Logistics software", subSectors: [] }];
+    const unconfirmed = [{ name: "Logistics software", subSectors: [{ name: "Fleet SaaS", source: "https://a.b/c", confirmed: "" }] }];
+    expect(storedNote("trueNorth", { trueNorth: { ...tn, clusters, industries: unconfirmed } } as JhgBlock)).toContain("ask the member which two or three to keep"); // the job landed; the pick is the member's
+    const industries = [{ name: "Logistics software", subSectors: [{ name: "Fleet SaaS", source: "https://a.b/c", confirmed: "Y" }] }];
     expect(storedNote("trueNorth", { trueNorth: { ...tn, clusters, industries } } as JhgBlock)).toContain("Next: the company type");
     expect(storedNote("trueNorth", { trueNorth: { ...tn, clusters, industries, companyType: "scale-up" } } as JhgBlock)).toContain("Next: hand over");
   });

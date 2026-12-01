@@ -34,7 +34,7 @@ describe("the companies job", () => {
     expect((t.input_schema.properties.kind as { enum: string[] }).enum).toEqual(["companies"]);
     expect((t.input_schema.properties.kind as { description: string }).description).toContain("Target companies Part A");
     expect(t.input_schema.properties.names).toBeTruthy();
-    expect((runResearchTool("trueNorth")!.input_schema.properties.kind as { enum: string[] }).enum).toEqual(["postings"]);
+    expect((runResearchTool("trueNorth")!.input_schema.properties.kind as { enum: string[] }).enum).toEqual(["postings", "industries"]);
   });
 
   it("is what Coach 3's prompt asks for in Part A — once, then the member decides", () => {
