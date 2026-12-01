@@ -11,7 +11,7 @@ import { findCoach, gateWords, isCoachKey, missingBefore, coachStates } from "@/
 import { RUN_RESEARCH, SCORE_MATRIX, UPDATE_PROFILE, coachTools, isResearchKind } from "@/lib/engine/coach/tools";
 import { cleanItems, coachRubrics, isRubricKind, parseRows, rubricOf } from "@/lib/engine/coach/rubrics";
 import { mergeSkillScores, scoresMessage, skillRow } from "@/lib/engine/coach/skills";
-import { PLAYOFF_LINE, parsePlayed, playedMessage, storedSkills, triageCards, type PlayedNote, type PlayoffNote } from "@/lib/engine/coach/playoff";
+import { PLAYOFF_CATCHUP_LINE, PLAYOFF_LINE, catchUpPlayoff, parsePlayed, playedMessage, storedSkills, textBeforePlayoff, triageCards, type PlayedNote, type PlayoffNote } from "@/lib/engine/coach/playoff";
 import { applyCompanyScores, companyFlags, companyMeta, companyRows, companyScoresMessage, matrixCompanies, overrideFlags, withOverrides } from "@/lib/engine/coach/companies";
 import { isConnectionsCsv, isConnectionsFileName, matchConnections, parseConnections } from "@/lib/engine/coach/connections";
 import { buildCompaniesEvidence, saveConnections, saveFinalScores } from "@/lib/engine/coach/evidence-server";
@@ -171,7 +171,7 @@ export async function POST(req: NextRequest) {
     if (!open) return NextResponse.json({ ok: false, error: "There is no playoff waiting for your answer." }, { status: 409 });
     const parsed = parsePlayed(playedIn, open);
     if (!parsed.ok) return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
-    played = { note: parsed.played, patch: { jhg: { narrative: { skillScores: storedSkills(parsed.played.rows), leadSkills: parsed.played.lead } } }, message: playedMessage(open, parsed.played) };
+    played = { note: parsed.played, patch: { jhg: { narrative: { skillScores: storedSkills(parsed.played.rows), leadSkills: parsed.played.lead } } }, message: playedMessage(open, parsed.played, textBeforePlayoff(session.turns, open)) };
   }
   if (scoresIn) {
     const matrix = pendingMatrixOf(session.turns);
@@ -191,6 +191,13 @@ export async function POST(req: NextRequest) {
       await saveFinalScores(uid, parsed.rows);
       scored = { note: { kind: "companies", rows: withOverrides(companyRows(companies), parsed.rows) }, patch: { jhg: { targetCompanies: { companies } } }, label: "top40", message: companyScoresMessage(companies, flags) };
     }
+  }
+  // A conversation in flight when the playoff shipped — scored under the old flow, no lead skills, never shown the playoff — gets it
+  // now, on whatever the member said (docs/UX_COACH_PLAYOFF.md §6); their words are answered with the record.
+  let playoffLine = PLAYOFF_LINE;
+  if (!playoff && !played && !start && coach.key === "narrative" && session.status !== "complete") {
+    const late = catchUpPlayoff(setup?.jhg?.narrative, session.turns);
+    if (late) { playoff = late; playoffLine = PLAYOFF_CATCHUP_LINE; }
   }
   // Words while the playoff waits: the model has not heard of the scores yet (the turn after them was code's), so they ride along with a line that says the portal is running the triage and the pairs.
   const openPlayoff = !scored && !played ? pendingPlayoffOf(session.turns) : null;
@@ -229,7 +236,7 @@ export async function POST(req: NextRequest) {
         if (playoff) {
           // The turn after the skills' scores is code's: the triage and the playoff, one line, no model (docs/UX_COACH_PLAYOFF.md §5).
           pending = applyEvent(pending, { type: "playoff", playoff }); send({ type: "playoff", playoff });
-          pending = applyEvent(pending, { type: "text", text: PLAYOFF_LINE }); send({ type: "text", text: PLAYOFF_LINE });
+          pending = applyEvent(pending, { type: "text", text: playoffLine }); send({ type: "text", text: playoffLine });
         }
         for (let round = 0; round < MAX_TOOL_ROUNDS && !playoff; round++) {
           const s = claudeStream({

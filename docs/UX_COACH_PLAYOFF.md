@@ -148,6 +148,17 @@ taps — and may feel the coach skipped the argument. The coach's next turn has 
 | The prompt | `narrative.ts` v9 — step 2.4–2.5 become the one line in §2 | The prompt names what the portal does; it never asks the model to count, rank or pick |
 | Rules | `CLAUDE.md` scoring paragraph; `docs/UX_COACH_AGENTIC.md §9` pointer | — |
 
+## 6. A conversation in flight when this ships
+
+Four states a Narrative conversation can be in at deploy; three need nothing:
+
+| State | What happens |
+|---|---|
+| Listing skills, or the matrix pending | The deck's *Send scores* hits the new route; the playoff opens. Prompt v9 applies from the next turn |
+| Past the playoff — the model wrote `leadSkills` under v8 | Step 5 (competencies) is unchanged; N7 still checks the three |
+| **Scored under the old flow, lead skills not yet written** — mid-flags or mid-pairs in chat | Nothing would open the playoff (it opens on `scores`) and v9 tells the model not to run the pairs: a dead end. So the route **opens it by code on the member's next message** (`catchUpPlayoff`: `skillScores` stored, `leadSkills` empty, no turn carries `playoff`, the session not complete) with its own line (`PLAYOFF_CATCHUP_LINE`); the member's words on that turn are kept as their turn and ride into the record (`textBeforePlayoff` → *Before the playoff I also said: … — answer that too*) |
+| A panel left open through the deploy | The old client ignores the `playoff` event and shows the one-line turn with no form; whatever they type is answered (the route attaches the scored table and a note); the form renders on reload |
+
 **Companies next.** The same triage shell fits Coach 3's flags (`companyFlags`, `overrideFlags` — *Interest 5 with Access 1: a dream
 or a target?*), which the journey map already wants as two-button follow-ups. Not in this PR; the `PlayoffNote` carries a `kind`
 so it can be.

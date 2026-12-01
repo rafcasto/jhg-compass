@@ -7,6 +7,8 @@
 
 import { SKILLS_RUBRIC, skillFlags, skillOf, skillRow, type SkillScore } from "./skills";
 import { byRank, rankRows, scoredTable, type MatrixRow, type ScoredRow } from "./rubrics";
+import type { JhgNarrative, JhgSkillScore } from "../../careerops/types";
+import type { TranscriptTurn } from "./transcript";
 
 export type TriageKind = "unproven" | "loved_not_paid" | "paid_not_loved" | "tie_at_cut" | "drop_three";
 
@@ -42,11 +44,37 @@ export const SEATS = R.cut;
 export const LEAD = 3;
 export const MAX_ANSWER_CHARS = 200;
 export const PLAYOFF_LINE = `Six seats, three go through. The portal's flags first — then the pairs.`;
+/** The line when the playoff opens on a conversation that scored before it existed (§6). */
+export const PLAYOFF_CATCHUP_LINE = `Your scores are in; the lead skills aren't yet. Six seats, three go through — the portal's flags first, then the pairs.`;
 export const PLAYOFF_QUESTION = "Which would you rather be known for in your next move?";
 export const DROP_COUNT = 3;
 
 const lower = (s: string) => s.trim().toLowerCase();
 const PROOF = R.axes.findIndex((a) => a.key === "proof");
+
+const wholeRow = (s: JhgSkillScore): s is Required<JhgSkillScore> => [s.good, s.love, s.proof, s.pays, s.total, s.rank].every((n) => typeof n === "number");
+/** The stored rows as the scored rows the form works on. */
+export const storedRows = (stored: readonly JhgSkillScore[] | undefined): ScoredRow[] => (stored ?? []).filter(wholeRow).map((s) => ({ item: s.skill, values: [s.good, s.love, s.proof, s.pays], total: s.total, rank: s.rank }));
+
+/**
+ * A conversation in flight when the playoff shipped (docs/UX_COACH_PLAYOFF.md §6): the skills were scored under the old flow, the
+ * lead skills were never written, and no turn has shown the playoff — so the route opens it by code on the member's next message
+ * instead of calling a model that is now told not to run the pairs. Null in every other state.
+ */
+export function catchUpPlayoff(narrative: JhgNarrative | undefined, turns: readonly TranscriptTurn[]): PlayoffNote | null {
+  if (narrative?.leadSkills?.length) return null;
+  if (turns.some((t) => t.role === "coach" && t.playoff)) return null;
+  const rows = storedRows(narrative?.skillScores);
+  if (rows.length < R.min) return null;
+  return { kind: "skills", cards: triageCards(rows), rows };
+}
+
+/** The member's words on the turn that opened the playoff — a question the coach still owes an answer to once the record lands. */
+export function textBeforePlayoff(turns: readonly TranscriptTurn[], open: PlayoffNote): string | null {
+  const i = turns.findIndex((t) => t.role === "coach" && t.playoff === open);
+  const prior = i > 0 ? turns[i - 1] : null;
+  return prior?.role === "member" && prior.text.trim() ? prior.text.trim() : null;
+}
 
 /** The cards the scored rows raise, in the order they are asked: the whole-set card, the skill cards (seats only), the tie last. */
 export function triageCards(rows: readonly ScoredRow[]): TriageCard[] {
@@ -209,7 +237,7 @@ export const pickLine = (p: PlayoffPick): string => `${p.winner} over ${p.pair.f
 export const storedSkills = (rows: readonly ScoredRow[]): SkillScore[] => rows.map(skillOf);
 
 /** The record as the coach reads it — the table, the triage, the pairs, the three; nothing left for the model to count or pick. */
-export function playedMessage(note: PlayoffNote, played: PlayedNote): string {
+export function playedMessage(note: PlayoffNote, played: PlayedNote, before: string | null = null): string {
   const triage = note.cards.length ? note.cards.map((c) => { const a = played.answers.find((x) => x.id === c.id); return a ? `- ${answerLine(c, a)}` : null; }).filter((x): x is string => !!x) : ["- no flags: the scores separate and the top six are proven"];
   const lines = [
     `I scored my ${played.rows.length} skills in the matrix; then the portal ran the triage and the playoff. Totals and ranks are the portal's (total = Good + Love + Prove + Pays; ties: Prove, then Pays, then Love). Stored on the page as jhg.narrative.skillScores and jhg.narrative.leadSkills — do not write either again, do not re-run the flags or the pairs.`,
@@ -219,6 +247,7 @@ export function playedMessage(note: PlayoffNote, played: PlayedNote): string {
     `Lead skills (stored): ${played.lead.join(", ")}.`, "",
     "Read the record back in two lines, ask about anything I kept in against a flag if you want, then go to the competencies.",
   ];
+  if (before) lines.push("", `Before the playoff I also said: “${before}” — answer that too.`);
   return lines.join("\n");
 }
 

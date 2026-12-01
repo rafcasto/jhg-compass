@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { RUBRICS, rankRows } from "@/lib/engine/coach/rubrics";
 import { mergeSkillScores, skillOf } from "@/lib/engine/coach/skills";
-import { PLAYOFF_LINE, answerLine, applyTriage, leadOf, nextPair, pairCount, parsePlayed, playedMessage, playedRecap, seatsOf, storedSkills, triageCards, type PlayoffNote } from "@/lib/engine/coach/playoff";
+import { PLAYOFF_CATCHUP_LINE, PLAYOFF_LINE, answerLine, applyTriage, catchUpPlayoff, leadOf, nextPair, pairCount, parsePlayed, playedMessage, playedRecap, seatsOf, storedSkills, textBeforePlayoff, triageCards, type PlayoffNote } from "@/lib/engine/coach/playoff";
 import { applyEvent, emptyPending, pendingPlayoffOf, type TranscriptTurn } from "@/lib/engine/coach/transcript";
 import { recapOf } from "@/lib/engine/coach/turn";
 import { COACH_PROMPTS } from "@/lib/engine/coach/prompts";
@@ -172,6 +172,34 @@ describe("the record", () => {
   });
 });
 
+describe("a conversation in flight when the playoff shipped", () => {
+  const stored = storedSkills(rows);
+  it("opens the playoff when the skills are scored, the lead skills are not, and no turn has shown it — and only then", () => {
+    const turns: TranscriptTurn[] = [{ role: "coach", text: "Teaching is loved but…", at: 1 }, { role: "member", text: "ok, what about Python?", at: 2 }];
+    const late = catchUpPlayoff({ skillScores: stored }, turns)!;
+    expect(late).not.toBeNull();
+    expect(late.rows.map((s) => s.item)).toEqual(rows.map((s) => s.item));
+    expect(late.cards.map((c) => c.id)).toEqual(["unproven:Release", "loved_not_paid:Teaching"]);
+    expect(catchUpPlayoff({ skillScores: stored, leadSkills: ["Release", "Comms", "SQL"] }, turns)).toBeNull(); // past the playoff
+    expect(catchUpPlayoff({ skillScores: stored }, [...turns, { role: "coach", text: PLAYOFF_LINE, at: 3, playoff: late }])).toBeNull(); // already shown
+    expect(catchUpPlayoff({ skillScores: stored.slice(0, 2) }, turns)).toBeNull(); // not a table
+    expect(catchUpPlayoff(undefined, turns)).toBeNull();
+    expect(PLAYOFF_CATCHUP_LINE).toContain("the lead skills aren't yet");
+  });
+
+  it("carries the member's words from the turn that opened it into the record, so the coach still answers them", () => {
+    const late = catchUpPlayoff({ skillScores: stored }, [])!;
+    const turns: TranscriptTurn[] = [{ role: "member", text: "ok, what about Python?", at: 2 }, { role: "coach", text: PLAYOFF_CATCHUP_LINE, at: 3, playoff: late }];
+    expect(textBeforePlayoff(turns, late)).toBe("ok, what about Python?");
+    expect(textBeforePlayoff([{ role: "member", text: "", at: 2, scored: { kind: "skills", rows } }, turns[1]], late)).toBeNull();
+    const r = parsePlayed({ answers: [{ id: "unproven:Release", choice: "out" }, { id: "loved_not_paid:Teaching", choice: "passion" }], picks: [{ pair: ["Comms", "Go"], winner: "Comms" }, { pair: ["SQL", "Excel"], winner: "SQL" }, { pair: ["Python", "Figma"], winner: "Python" }] }, late); // Go beats Jira on Love for the sixth seat
+    if (!r.ok) throw new Error(r.error);
+    const m = playedMessage(late, r.played, textBeforePlayoff(turns, late));
+    expect(m).toContain("Before the playoff I also said: “ok, what about Python?” — answer that too.");
+    expect(playedMessage(late, r.played)).not.toContain("Before the playoff");
+  });
+});
+
 describe("mergeSkillScores", () => {
   const stored = [{ skill: "a", good: 5, love: 5, proof: 5, pays: 5, total: 20, rank: 1 }, { skill: "b", good: 3, love: 3, proof: 3, pays: 3, total: 12, rank: 2 }, { skill: "c", good: 1, love: 1, proof: 1, pays: 1, total: 4, rank: 3 }];
   it("merges a shorter list of stored skills into the table and re-ranks; a full or new list replaces it", () => {
@@ -186,7 +214,14 @@ describe("mergeSkillScores", () => {
 describe("the Narrative prompt", () => {
   it("hands the triage and the playoff to the portal and never asks the model to pick or write the lead skills", () => {
     const t = COACH_PROMPTS.narrative.text;
-    expect(COACH_PROMPTS.narrative.version).toBe(9);
+    expect(COACH_PROMPTS.narrative.version).toBe(11);
+    // v11: the bridge story's four blanks are asked one a turn, each with the shape and an example — prescriptive for a small model.
+    expect(t).toContain("Your bridge story will read: I was [X], I did [Y], now I do [Z] because [W]. Four blanks, one at a time.");
+    expect(t).toContain("2. \"Y — what did you do there that mattered?");
+    expect(t).not.toContain("Ask four things, one at a time: where do they come from");
+    // v10: the headline's two blanks are asked with the shape and examples in view — never a bare "who do you help?"
+    expect(t).toContain("Your headline will read: I help [who] achieve [outcome] through [competency 1] and [competency 2]. Two blanks to fill.");
+    expect(t).toContain("e.g. 'mid-size SaaS companies'");
     expect(t).toContain("The portal then runs the triage and the playoff itself");
     expect(t).toContain("written by the portal's playoff, never by you");
     expect(t).not.toContain("Write jhg.narrative.leadSkills, spelled exactly as in the matrix.");
