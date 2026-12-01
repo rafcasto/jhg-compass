@@ -121,5 +121,14 @@ describe("Playoff", () => {
     expect(screen.getByText("Teaching — kept in; the market: “fintech L&D”")).toBeInTheDocument();
     expect(screen.getByText("Figma over Comms")).toBeInTheDocument();
     expect(screen.getByText(/SQL · Python · Figma/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Run the playoff again ›" })).toBeNull();
+  });
+
+  it("offers the playoff again on the record when asked to", async () => {
+    const onAgain = vi.fn();
+    const played = { kind: "skills" as const, answers: [], picks: [], lead: ["SQL", "Python", "Figma"], rows };
+    render(<PlayedRows note={note} played={played} onAgain={onAgain} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Run the playoff again ›" }));
+    expect(onAgain).toHaveBeenCalledTimes(1);
   });
 });

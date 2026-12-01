@@ -171,7 +171,7 @@ describe("the companies rubric", () => {
 
 describe("the matrix in the conversation", () => {
   it("is one tool, offered to the coaches with a rubric, and the prompts tell them so", () => {
-    expect(coachTools("narrative").map((t) => t.name)).toEqual(["update_profile", SCORE_MATRIX]);
+    expect(coachTools("narrative").map((t) => t.name)).toEqual(["update_profile", SCORE_MATRIX, "open_playoff"]); // open_playoff: docs/UX_COACH_PLAYOFF.md §7
     expect(coachTools("targetCompanies").map((t) => t.name)).toEqual(["update_profile", "run_research", SCORE_MATRIX]);
     expect(coachTools("trueNorth").map((t) => t.name)).toEqual(["update_profile", "run_research"]);
     expect(scoreMatrixTool("linkedin")).toBeNull();

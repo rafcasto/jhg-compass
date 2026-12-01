@@ -212,7 +212,7 @@ function PairSlot({ pair, seats, heading, disabled, onPick }: { pair: readonly [
 }
 
 // The record as the member's turn (docs/UX_COACH_PLAYOFF.md §3): one line a decision, one a pair, then the three. No colour.
-export function PlayedRows({ note, played }: { note?: PlayoffNote | null; played: PlayedNote }) {
+export function PlayedRows({ note, played, onAgain }: { note?: PlayoffNote | null; played: PlayedNote; /** On the latest record while nothing waits: the triage and the playoff again, over the skills as stored (§7). */ onAgain?: () => void }) {
   const lines = note ? note.cards.map((c) => { const a = played.answers.find((x) => x.id === c.id); return a ? answerLine(c, a) : null; }).filter((x): x is string => !!x) : [];
   return (
     <div className="space-y-2 text-sm">
@@ -220,6 +220,7 @@ export function PlayedRows({ note, played }: { note?: PlayoffNote | null; played
       {lines.length > 0 && <ul className="space-y-1 text-jh-ink">{lines.map((l) => <li key={l}>{l}</li>)}</ul>}
       {played.picks.length > 0 && <ul className="space-y-1 text-jh-ink">{played.picks.map((p) => <li key={p.winner}>{pickLine(p)}</li>)}</ul>}
       <p className="text-jh-ink"><span className="label mb-0 mr-1 inline">Lead skills ·</span>{played.lead.join(" · ")}</p>
+      {onAgain && <button type="button" onClick={onAgain} className="text-sm text-jh-mute underline-offset-2 hover:text-jh-ink hover:underline">Run the playoff again ›</button>}
     </div>
   );
 }

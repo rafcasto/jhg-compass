@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { RUBRICS, rankRows } from "@/lib/engine/coach/rubrics";
 import { mergeSkillScores, skillOf } from "@/lib/engine/coach/skills";
-import { PLAYOFF_CATCHUP_LINE, PLAYOFF_LINE, answerLine, applyTriage, catchUpPlayoff, leadOf, nextPair, pairCount, parsePlayed, playedMessage, playedRecap, seatsOf, storedSkills, textBeforePlayoff, triageCards, type PlayoffNote } from "@/lib/engine/coach/playoff";
+import { PLAYOFF_AGAIN_LINE, PLAYOFF_CATCHUP_LINE, PLAYOFF_LINE, answerLine, applyTriage, catchUpPlayoff, leadOf, openPlayoff, nextPair, pairCount, parsePlayed, playedMessage, playedRecap, seatsOf, storedSkills, textBeforePlayoff, triageCards, type PlayoffNote } from "@/lib/engine/coach/playoff";
 import { applyEvent, emptyPending, pendingPlayoffOf, type TranscriptTurn } from "@/lib/engine/coach/transcript";
 import { recapOf } from "@/lib/engine/coach/turn";
 import { COACH_PROMPTS } from "@/lib/engine/coach/prompts";
+import { OPEN_PLAYOFF, coachTools, openPlayoffTool } from "@/lib/engine/coach/tools";
 
 // Triage and the playoff in code (docs/UX_COACH_PLAYOFF.md): the flags become cards, the seats are the top six less the
 // sit-outs, three seeded pairs leave three lead skills, the answer is validated against the form shown — and the model
@@ -200,6 +201,22 @@ describe("a conversation in flight when the playoff shipped", () => {
   });
 });
 
+describe("the playoff again", () => {
+  it("opens over the skills as stored whatever the lead skills say — from the record's button or the coach's open_playoff tool, Coach 1 only", () => {
+    const stored = storedSkills(rows);
+    const again = openPlayoff({ skillScores: stored, leadSkills: ["Release", "Comms", "SQL"] })!;
+    expect(again.rows.map((s) => s.item)).toEqual(rows.map((s) => s.item));
+    expect(again.cards.map((c) => c.id)).toEqual(["unproven:Release", "loved_not_paid:Teaching"]);
+    expect(openPlayoff({ skillScores: stored.slice(0, 2) })).toBeNull();
+    expect(openPlayoff(undefined)).toBeNull();
+    expect(PLAYOFF_AGAIN_LINE).toContain("Again");
+    expect(openPlayoffTool("narrative")!.name).toBe(OPEN_PLAYOFF);
+    expect(openPlayoffTool("targetCompanies")).toBeNull();
+    expect(coachTools("narrative").some((t) => t.name === OPEN_PLAYOFF)).toBe(true);
+    expect(coachTools("storyBank").some((t) => t.name === OPEN_PLAYOFF)).toBe(false);
+  });
+});
+
 describe("mergeSkillScores", () => {
   const stored = [{ skill: "a", good: 5, love: 5, proof: 5, pays: 5, total: 20, rank: 1 }, { skill: "b", good: 3, love: 3, proof: 3, pays: 3, total: 12, rank: 2 }, { skill: "c", good: 1, love: 1, proof: 1, pays: 1, total: 4, rank: 3 }];
   it("merges a shorter list of stored skills into the table and re-ranks; a full or new list replaces it", () => {
@@ -214,7 +231,8 @@ describe("mergeSkillScores", () => {
 describe("the Narrative prompt", () => {
   it("hands the triage and the playoff to the portal and never asks the model to pick or write the lead skills", () => {
     const t = COACH_PROMPTS.narrative.text;
-    expect(COACH_PROMPTS.narrative.version).toBe(11);
+    expect(COACH_PROMPTS.narrative.version).toBe(12);
+    expect(t).toContain("call open_playoff — never run the pairs or pick the three yourself");
     // v11: the bridge story's four blanks are asked one a turn, each with the shape and an example — prescriptive for a small model.
     expect(t).toContain("Your bridge story will read: I was [X], I did [Y], now I do [Z] because [W]. Four blanks, one at a time.");
     expect(t).toContain("2. \"Y — what did you do there that mattered?");

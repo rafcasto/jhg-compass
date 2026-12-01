@@ -19,7 +19,7 @@ import Playoff, { PlayedRows, type PlayedAnswer } from "./Playoff";
 /** Under a conversation's first running job: the one place the panel says the work is kept (docs/UX_JOURNEY_JOBHACKING.md, Stage 2). */
 export const FIRST_JOB_ASIDE = "Saved as it lands — you can close this and come back any time.";
 
-export default function Transcript({ turns, pending, error, quota, uid, jobHref, onScores, onPlayed, wide = false, onConnections, jobSearch = false }: {
+export default function Transcript({ turns, pending, error, quota, uid, jobHref, onScores, onPlayed, onPlayAgain, wide = false, onConnections, jobSearch = false }: {
   turns: readonly TranscriptTurn[];
   /** The member has the Job Search portal — only then is a hand-over's readiness sentence shown (CLAUDE.md: never promise a portal the member lacks). */
   jobSearch?: boolean;
@@ -36,6 +36,8 @@ export default function Transcript({ turns, pending, error, quota, uid, jobHref,
   onScores?: (rows: MatrixRow[]) => void;
   /** The member sent the triage decisions and the playoff picks (docs/UX_COACH_PLAYOFF.md). */
   onPlayed?: (played: PlayedAnswer) => void;
+  /** The member asked for the triage and the playoff again, from the latest record (docs/UX_COACH_PLAYOFF.md §7). */
+  onPlayAgain?: () => void;
   /** The panel is expanded (docs/UX_COACH_AGENTIC.md §11): 16 / 1.75 and the deck's axes two by two. */
   wide?: boolean;
   /** The member added Connections.csv from the matrix header (docs/UX_COACH_COMPANY_SCORING.md §4). */
@@ -53,13 +55,15 @@ export default function Transcript({ turns, pending, error, quota, uid, jobHref,
   const playoffTurnAt = openPlayoff && !pending?.playoff ? [...turns].reverse().find((t) => t.role === "coach" && t.playoff === openPlayoff)?.at : undefined;
   // A played member turn renders from the playoff shown before it — its cards name the lines.
   const playoffBefore = (i: number) => { for (let k = i - 1; k >= 0; k--) { const t = turns[k]; if (t.role === "coach" && t.playoff) return t.playoff; } return null; };
+  // The latest record offers the playoff again — only while nothing waits and the coach is not writing.
+  const lastPlayedAt = !pending && !openPlayoff && !pendingMatrixOf(turns) ? [...turns].reverse().find((t) => t.role === "member" && t.played)?.at : undefined;
   // The first research job of a conversation carries one reassurance while it runs (docs/UX_JOURNEY_JOBHACKING.md, Stage 2):
   // the stage is hours long and the wait is minutes; nothing else says the work is kept and the panel may be closed.
   const firstJobId = [...turns.flatMap((t) => t.jobs ?? []), ...(pending?.jobs ?? [])][0]?.id;
 
   return (
     <div className="space-y-6" aria-live="polite">
-      {turns.map((t, i) => <Turn key={`${t.at}-${i}`} turn={t} uid={uid} jobHref={jobHref} body={body} md={md} jobSearch={jobSearch} firstJobId={firstJobId} matrix={t.at === matrixTurnAt && onScores ? { onScores, disabled: !!pending, wide, onConnections } : undefined} playoff={t.at === playoffTurnAt && onPlayed ? { onPlayed, disabled: !!pending, wide } : undefined} playoffBefore={t.played ? playoffBefore(i) : null} />)}
+      {turns.map((t, i) => <Turn key={`${t.at}-${i}`} turn={t} uid={uid} jobHref={jobHref} body={body} md={md} jobSearch={jobSearch} firstJobId={firstJobId} matrix={t.at === matrixTurnAt && onScores ? { onScores, disabled: !!pending, wide, onConnections } : undefined} playoff={t.at === playoffTurnAt && onPlayed ? { onPlayed, disabled: !!pending, wide } : undefined} playoffBefore={t.played ? playoffBefore(i) : null} onPlayAgain={t.at === lastPlayedAt && t.played ? onPlayAgain : undefined} />)}
       {pending && (
         <div className="space-y-2">
           {pending.writes.map((w, i) => <WriteStatus key={i} note={w} jobSearch={jobSearch} />)}
@@ -78,14 +82,14 @@ export default function Transcript({ turns, pending, error, quota, uid, jobHref,
   );
 }
 
-function Turn({ turn, uid, jobHref, body, md, matrix, playoff, playoffBefore, jobSearch, firstJobId }: { turn: TranscriptTurn; uid?: string; jobHref?: string; body: string; md: "sm" | "base"; jobSearch: boolean; firstJobId?: string; matrix?: { onScores: (rows: MatrixRow[]) => void; disabled: boolean; wide: boolean; onConnections?: (c: ConnectionsAttachment) => void }; playoff?: { onPlayed: (p: PlayedAnswer) => void; disabled: boolean; wide: boolean }; playoffBefore?: import("@/lib/engine/coach/playoff").PlayoffNote | null }) {
+function Turn({ turn, uid, jobHref, body, md, matrix, playoff, playoffBefore, onPlayAgain, jobSearch, firstJobId }: { turn: TranscriptTurn; uid?: string; jobHref?: string; body: string; md: "sm" | "base"; jobSearch: boolean; firstJobId?: string; matrix?: { onScores: (rows: MatrixRow[]) => void; disabled: boolean; wide: boolean; onConnections?: (c: ConnectionsAttachment) => void }; playoff?: { onPlayed: (p: PlayedAnswer) => void; disabled: boolean; wide: boolean }; playoffBefore?: import("@/lib/engine/coach/playoff").PlayoffNote | null; onPlayAgain?: () => void }) {
   if (turn.role === "member") {
     return (
       <div className="rounded-md bg-jh-mist px-4 py-3">
         <p className="section-label mb-1">You</p>
         {turn.attachment && <p className="mb-1 inline-flex items-center gap-1.5 text-sm text-jh-ink"><Paperclip className="h-3.5 w-3.5 text-jh-mute" aria-hidden /> {turn.attachment}</p>}
         {turn.scored && <ScoredRows kind={turn.scored.kind} rows={turn.scored.rows} />}
-        {turn.played && <PlayedRows note={playoffBefore} played={turn.played} />}
+        {turn.played && <PlayedRows note={playoffBefore} played={turn.played} onAgain={onPlayAgain} />}
         {turn.text && <p className={`whitespace-pre-wrap ${body}`}>{turn.text}</p>}
       </div>
     );

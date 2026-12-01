@@ -44,6 +44,8 @@ export const SEATS = R.cut;
 export const LEAD = 3;
 export const MAX_ANSWER_CHARS = 200;
 export const PLAYOFF_LINE = `Six seats, three go through. The portal's flags first — then the pairs.`;
+/** The line when the member asked for the playoff again (§7). */
+export const PLAYOFF_AGAIN_LINE = `Again, then — six seats, three go through. The portal's flags first, then the pairs.`;
 /** The line when the playoff opens on a conversation that scored before it existed (§6). */
 export const PLAYOFF_CATCHUP_LINE = `Your scores are in; the lead skills aren't yet. Six seats, three go through — the portal's flags first, then the pairs.`;
 export const PLAYOFF_QUESTION = "Which would you rather be known for in your next move?";
@@ -64,6 +66,11 @@ export const storedRows = (stored: readonly JhgSkillScore[] | undefined): Scored
 export function catchUpPlayoff(narrative: JhgNarrative | undefined, turns: readonly TranscriptTurn[]): PlayoffNote | null {
   if (narrative?.leadSkills?.length) return null;
   if (turns.some((t) => t.role === "coach" && t.playoff)) return null;
+  return openPlayoff(narrative);
+}
+
+/** The playoff over the skills as stored — for the record's *Run the playoff again ›* and the coach's open_playoff (§7); null without a scored table. */
+export function openPlayoff(narrative: JhgNarrative | undefined): PlayoffNote | null {
   const rows = storedRows(narrative?.skillScores);
   if (rows.length < R.min) return null;
   return { kind: "skills", cards: triageCards(rows), rows };
