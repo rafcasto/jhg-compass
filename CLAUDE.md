@@ -134,13 +134,17 @@
   `lib/engine/coach/parts.ts` (the stored keys), never from the model.
   **Research is a job, not a turn** (decision 2026-11-16, `docs/COACH_ASSESSMENT_2026-11-16.md §1.2`): a research step is an engine job
   (`ENGINE_JOB_TYPES`, a handler in `lib/engine/handlers/`, its pure half in `lib/engine/research/`, its prompt in `lib/engine/prompts/`
-  with override key `job:<type>`) that a coach starts through `run_research` (`COACH_RESEARCH` names which coach may start which — `postings` for True North, `companies` for Target companies), that
+  with override key `job:<type>`) that a coach starts through `run_research` (`COACH_RESEARCH` names which coach may start which — `postings` and `industries` for True North, `companies` for Target companies), that
   writes its result to the profile through `applyCoachPatch`, and that the coach hears of on its next turn via `landedSince` on the operator
   note. A posting or source counts only when code opened it (`urlWasFound` or a GET). Never let a coach do a research step with web search
   that a job exists for; never put search results in the transcript. **The operator names the step's job every turn until it has run** (`lib/engine/coach/research-due.ts`,
   `TurnContext.researchDue`): an older conversation replays the coach searching for itself, and the model follows that precedent over the
   prompt — so the note says which `run_research` kind the step calls for, from the stored profile and the recent jobs. Add a line there when a
-  new job type lands. **The operator says what is stored, every turn** (2026-12-01, `lib/engine/coach/state-note.ts`, `TurnContext.stored`): only the first
+  new job type lands. **Part C's industries are a job** (2026-12-01, `lib/engine/research/industries.ts`, PR 4 of the assessment): inside a turn the coach
+  had five searches and spent them on a ranking page; the job proposes up to ten industries with sub-sectors in one call with its own budget, code opens
+  every source and blanks a number behind a link that does not open, the rows land unconfirmed, the coach asks which two or three to keep, and under the
+  coach's write a stored sourced sub-sector keeps its number and link whatever the model sent (`industries-merge.ts`) — the model only chooses, orders
+  and confirms. **The operator says what is stored, every turn** (2026-12-01, `lib/engine/coach/state-note.ts`, `TurnContext.stored`): only the first
   message carries the profile, so a conversation that began before the scripted steps landed never heard of their keys and Haiku asked the member to
   re-upload a file; the note lists the coach's inputs as code reads them (counts, names, *Next:*) — add a coach's lines there, never a count to the prompt. **A failed search is said, never improvised around** (2026-11-17,
   `docs/SEARCH_TO_API_ASSESSMENT_2026-11-17.md`): the turn route reads `web_search_tool_result` error blocks (`searchErrorsOf`), records the

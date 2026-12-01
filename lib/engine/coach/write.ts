@@ -7,7 +7,8 @@ import { buildPortalsYaml } from "@/lib/careerops/portals-yaml";
 import { buildSetupProfileYaml } from "@/lib/careerops/setup-yaml";
 import { goalWrites } from "@/lib/careerops/goal-save";
 import type { Goal } from "@/lib/goal";
-import type { CareerOpsSetupV2, JhgCompany, JhgTargetCompanies } from "@/lib/careerops/types";
+import type { CareerOpsSetupV2, JhgCompany, JhgIndustry, JhgTargetCompanies } from "@/lib/careerops/types";
+import { keepSourcedSubSectors } from "./industries-merge";
 import { deriveCompanyLists } from "./lists";
 import { deriveTrueNorth } from "./derive-true-north";
 import { jhFileName, jhFilePreview, jhFileProfile, shapeJhFile } from "@/lib/jobhacking/profile-files";
@@ -96,6 +97,10 @@ export async function applyCoachPatch(input: CoachWriteInput): Promise<CoachWrit
   mergeOwnBlocks(incoming, current, coach);
   // The North Star is code's, from the working material, on every write (lib/engine/coach/derive-true-north.ts) — never the model's.
   if (coach === "trueNorth") {
+    // The industries' numbers and links are the job's (lib/engine/research/industries.ts): when the coach writes the list back —
+    // the member's pick, confirmed — a stored sourced sub-sector keeps its signal, source and outlook whatever the model sent.
+    const tnIn = (incoming.jhg as Record<string, unknown>).trueNorth as { industries?: JhgIndustry[] } | undefined;
+    if (tnIn?.industries && current.jhg?.trueNorth?.industries?.length) tnIn.industries = keepSourcedSubSectors(tnIn.industries, current.jhg.trueNorth.industries);
     const derived = deriveTrueNorth((incoming.jhg as Record<string, unknown>).trueNorth as Parameters<typeof deriveTrueNorth>[0], current.jhg?.identity);
     for (const [k, v] of Object.entries(derived)) {
       const cur = incoming[k];
