@@ -245,9 +245,24 @@ export function scoreMatrixTool(coach: CoachKey) {
   };
 }
 
-/** Every tool a coach runs with — update_profile first, then run_research and score_matrix where the coach has them. Fixed for the conversation (the cache). */
+// ---- open_playoff: the triage and the playoff again, over the stored scores (docs/UX_COACH_PLAYOFF.md §7) ----
+
+export const OPEN_PLAYOFF = "open_playoff";
+
+/** Coach 1 only: puts the triage and the playoff in front of the member again, over the skills as stored — the member asked to redo them, or a conversation from before the playoff existed wants it. The portal runs it and writes the lead skills; the coach reads the record. */
+export function openPlayoffTool(coach: CoachKey) {
+  if (coach !== "narrative") return null;
+  return {
+    name: OPEN_PLAYOFF,
+    description: "Put the triage and the playoff in front of the member again, over their skills as stored: the portal's flags as cards, then the six seats in three pairs, and the portal writes jhg.narrative.leadSkills. Call it when the member wants to redo the playoff or change their lead skills, or when the scores are stored and the lead skills are not. Never run the pairs or pick the lead skills in the conversation.",
+    strict: false as const,
+    input_schema: { type: "object" as const, properties: {}, additionalProperties: false },
+  };
+}
+
+/** Every tool a coach runs with — update_profile first, then run_research, score_matrix and open_playoff where the coach has them. Fixed for the conversation (the cache). */
 export function coachTools(coach: CoachKey) {
-  return [updateProfileTool(coach), runResearchTool(coach), scoreMatrixTool(coach)].filter((t): t is NonNullable<typeof t> => t !== null);
+  return [updateProfileTool(coach), runResearchTool(coach), scoreMatrixTool(coach), openPlayoffTool(coach)].filter((t): t is NonNullable<typeof t> => t !== null);
 }
 
 /** The paths in a patch that this coach does not own — a non-empty list refuses the write. */

@@ -159,6 +159,15 @@ Four states a Narrative conversation can be in at deploy; three need nothing:
 | **Scored under the old flow, lead skills not yet written** — mid-flags or mid-pairs in chat | Nothing would open the playoff (it opens on `scores`) and v9 tells the model not to run the pairs: a dead end. So the route **opens it by code on the member's next message** (`catchUpPlayoff`: `skillScores` stored, `leadSkills` empty, no turn carries `playoff`, the session not complete) with its own line (`PLAYOFF_CATCHUP_LINE`); the member's words on that turn are kept as their turn and ride into the record (`textBeforePlayoff` → *Before the playoff I also said: … — answer that too*) |
 | A panel left open through the deploy | The old client ignores the `playoff` event and shows the one-line turn with no form; whatever they type is answered (the route attaches the scored table and a note); the form renders on reload |
 
+## 7. Running it again
+
+Two doors, one form, no new state: **the latest record** in the transcript carries *Run the playoff again ›* (tertiary, shown only while
+nothing waits) — the panel sends `playoff: "again"`, the route opens the same form over the skills as stored by code (`openPlayoff`), no
+model call; and **the coach has `open_playoff`** (Coach 1 only), for a member who says "let's redo the three" or whose conversation predates
+the playoff and has lead skills already — the route shows the form on that turn and the coach ends with one line. Both re-run the triage
+too (the flags are recomputed from the stored rows), and the answer rewrites `skillScores` and `leadSkills` as any playoff does. A rescore
+through `score_matrix` with a shorter list still opens it as well (§1).
+
 **Companies next.** The same triage shell fits Coach 3's flags (`companyFlags`, `overrideFlags` — *Interest 5 with Access 1: a dream
 or a target?*), which the journey map already wants as two-button follow-ups. Not in this PR; the `PlayoffNote` carries a `kind`
 so it can be.

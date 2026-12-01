@@ -70,7 +70,7 @@ export default function CoachPanel({ portal }: { portal: ProfilePortal }) {
   const started = useRef<string | null>(null);
   useEffect(() => { restoreWide(); }, []);
 
-  const send = useCallback(async (text: string | null, document: CoachAttachment | null = null, scores: MatrixRow[] | null = null, connections: ConnectionsAttachment | null = null, skipGate = false, played: PlayedAnswer | null = null) => {
+  const send = useCallback(async (text: string | null, document: CoachAttachment | null = null, scores: MatrixRow[] | null = null, connections: ConnectionsAttachment | null = null, skipGate = false, played: PlayedAnswer | null = null, playoffAgain = false) => {
     if (!coach || busy.current) return;
     busy.current = true;
     setError(null); setHandoff(null);
@@ -86,7 +86,7 @@ export default function CoachPanel({ portal }: { portal: ProfilePortal }) {
       const res = await fetch("/api/coach/turn", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-        body: JSON.stringify({ coach: coach.key, portal, ...(scores ? { scores } : played ? { played } : text ? { text } : connections ? {} : { start: true, ...(skipGate ? { skipGate: true } : {}) }), ...(document ? { document } : {}), ...(connections ? { connections: { name: connections.name, text: connections.text } } : {}), context: { page, section } }),
+        body: JSON.stringify({ coach: coach.key, portal, ...(scores ? { scores } : played ? { played } : playoffAgain ? { playoff: "again" } : text ? { text } : connections ? {} : { start: true, ...(skipGate ? { skipGate: true } : {}) }), ...(document ? { document } : {}), ...(connections ? { connections: { name: connections.name, text: connections.text } } : {}), context: { page, section } }),
       });
       if (!res.ok || !res.body) {
         const d = await res.json().catch(() => ({}));
@@ -229,7 +229,7 @@ export default function CoachPanel({ portal }: { portal: ProfilePortal }) {
   ) : cvFirst && canTalk ? (
     <CvStart coachLabel={coach.label} again={coach.key !== "narrative"} onStart={(d) => { started.current = coach.key; void send(null, d, null, null, skipped === coach.key); }} />
   ) : (
-    <Transcript turns={turns} pending={pending} error={error} quota={quota} uid={uid} jobHref={`${BASE_OF[portal]}/${coach.page}`} onScores={(s) => void send(null, null, s)} onPlayed={(p) => void send(null, null, null, null, false, p)} onConnections={(c) => void send(null, null, null, c)} wide={wide} jobSearch={jobSearch} />
+    <Transcript turns={turns} pending={pending} error={error} quota={quota} uid={uid} jobHref={`${BASE_OF[portal]}/${coach.page}`} onScores={(s) => void send(null, null, s)} onPlayed={(p) => void send(null, null, null, null, false, p)} onPlayAgain={() => void send(null, null, null, null, false, null, true)} onConnections={(c) => void send(null, null, null, c)} wide={wide} jobSearch={jobSearch} />
   );
 
   return (
