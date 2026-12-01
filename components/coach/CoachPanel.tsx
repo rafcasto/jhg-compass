@@ -208,7 +208,6 @@ export default function CoachPanel({ portal }: { portal: ProfilePortal }) {
       uid={uid} jobHref={jobHref}
       onSubmit={(v) => submitStep(slotStep, v)}
       onSkip={slotStep.skipValues ? () => skipStep(slotStep) : undefined}
-      onStartJob={slotStep.job && slotStep.kind !== "job" ? () => void stepCall("/api/engine/jobs", { type: slotStep.job!.type, ...slotStep.job!.payload({}, file), coach: coach.key }) : undefined}
       onBack={reopen ? () => setReopen(null) : previousStep(script, slotStep, file, ctx) ? () => setReopen(previousStep(script, slotStep, file, ctx)!.id) : undefined}
     />
   ) : null;

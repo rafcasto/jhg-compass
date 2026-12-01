@@ -31,7 +31,7 @@ describe("the True North script", () => {
   it("is registered for Coach 2 only, in the prompt's order, grouped by decision", () => {
     expect(scriptFor("trueNorth")).toBe(S);
     expect(scriptFor("narrative")).toBeNull();
-    expect(S.steps.map((s) => s.id)).toEqual(["pay", "rights", "place", "move", "culture", "never", "negotiation", "review-a", "boards", "keepers", "titles", "clusters"]);
+    expect(S.steps.map((s) => s.id)).toEqual(["pay", "rights", "place", "move", "culture", "never", "negotiation", "review-a", "boards", "keepers", "titles"]);
     for (const s of S.steps) expect(stepFields(s, empty).length).toBeLessThanOrEqual(4);
     expect(stepPosition(S, findStep(S, "place")!)).toEqual({ n: 3, total: 8, part: COACH_PARTS.trueNorth[0].label });
     expect(asideFor(S, findStep(S, "pay")!)).toBe("Before we aim, we set the fence.");
@@ -73,12 +73,10 @@ describe("the True North script", () => {
     const kept = { ...landed, jhg: { trueNorth: { ...landed.jhg!.trueNorth, keepers: ["agile delivery", "release management", "stakeholder management"] } } };
     expect(currentStep(S, kept)?.id).toBe("titles");
     const bucketed = { ...kept, jhg: { trueNorth: { ...kept.jhg!.trueNorth, titles: { target: ["Delivery Lead"], exclude: ["Scrum Master"] } } } };
-    expect(currentStep(S, bucketed)?.id).toBe("clusters"); // the cluster deck (docs/UX_COACH_CLUSTER_DECK.md)
-    const clustered = { ...bucketed, jhg: { trueNorth: { ...bucketed.jhg!.trueNorth, clusters: [{ name: "Ship on time", titles: ["Delivery Lead"], axes: ["agile delivery"], buys: "Predictable releases", level: "Lead", fit: "primary" }] } } };
-    expect(currentStep(S, clustered)).toBeNull(); // Part C: the conversation's, for now
-    expect(completedSteps(S, clustered).map((s) => s.id)).toEqual(S.steps.map((s) => s.id));
-    expect(previousStep(S, findStep(S, "keepers")!, clustered)?.id).toBe("review-a"); // never a job step
-    expect(previousStep(S, findStep(S, "pay")!, clustered)).toBeNull();
+    expect(currentStep(S, bucketed)).toBeNull(); // clusters and Part C: the conversation's, for now
+    expect(completedSteps(S, bucketed).map((s) => s.id)).toEqual(S.steps.map((s) => s.id));
+    expect(previousStep(S, findStep(S, "keepers")!, bucketed)?.id).toBe("review-a"); // never a job step
+    expect(previousStep(S, findStep(S, "pay")!, bucketed)).toBeNull();
   });
 
   it("validates the pay step's figures across fields", () => {

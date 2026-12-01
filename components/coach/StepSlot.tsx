@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Segmented from "@/components/shell/Segmented";
 import type { ProfileFile } from "@/lib/careerops/profile-file";
 import { asList, asRecord, asString, canContinue, splitList, stepFields, validateStep, type FieldValue, type JobLike, type Step, type StepField, type StepValues } from "@/lib/engine/coach/script";
 import { ENGINE_JOB_LABELS, type EngineJobType } from "@/lib/engine/keys";
 import JobStatus from "./JobStatus";
 import BucketDeck from "./BucketDeck";
-import ClusterDeck from "./ClusterDeck";
 import { FIRST_JOB_ASIDE } from "./Transcript";
 
 // The step in the footer slot — where the composer was (docs/UX_SCRIPTED_COACH.md §2–§3). One question bold, the part's
@@ -30,22 +29,18 @@ export interface StepSlotProps {
   onSubmit: (values: StepValues) => void;
   onSkip?: () => void;
   onBack?: () => void;
-  /** A fields step with a draft job (the cluster deck): starts it — the deck calls it once as it opens. */
-  onStartJob?: () => void;
   wide?: boolean;
 }
 
 const running = (j: JobLike | null | undefined) => !!j && (j.status === "queued" || j.status === "running");
 
-export default function StepSlot({ step, profile, aside, reopened = false, busy = false, error, job, uid, jobHref, onSubmit, onSkip, onBack, onStartJob, wide = false }: StepSlotProps) {
+export default function StepSlot({ step, profile, aside, reopened = false, busy = false, error, job, uid, jobHref, onSubmit, onSkip, onBack, wide = false }: StepSlotProps) {
   const fields = useMemo(() => stepFields(step, profile), [step, profile]);
   const [values, setValues] = useState<StepValues>(() => step.read(profile));
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [tried, setTried] = useState(false);
-  // A new step, new fields: start from what is stored (empty for a fresh one, the answer for a reopened one). Not on mount — the
-  // initial state did that, and a child that seeds its value as it opens (the cluster deck's draft) runs its effect first.
-  const shown = useRef(step.id);
-  useEffect(() => { if (shown.current === step.id) return; shown.current = step.id; setValues(step.read(profile)); setTouched(new Set()); setTried(false); }, [step.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A new step, new fields: start from what is stored (empty for a fresh one, the answer for a reopened one).
+  useEffect(() => { setValues(step.read(profile)); setTouched(new Set()); setTried(false); }, [step.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const problems = validateStep(step, values, profile);
   const ok = canContinue(step, values, profile);
@@ -74,9 +69,7 @@ export default function StepSlot({ step, profile, aside, reopened = false, busy 
       {step.kind === "job" && job && uid && !running(job) && job.status === "failed" && <JobStatus uid={uid} job={{ id: job.id, type: job.type, label: ENGINE_JOB_LABELS[job.type as EngineJobType] ?? job.type }} href={jobHref} />}
       {fields.length > 0 && (
         <div className="space-y-3">
-          {fields.map((f) => f.kind === "clusters"
-            ? <ClusterDeck key={f.key} field={f} value={values[f.key]} onChange={(v) => set(f.key, v)} profile={profile} draft={job ?? null} onStartDraft={onStartJob} uid={uid} jobHref={jobHref} reopened={reopened} disabled={busy} wide={wide}>{show(f.key) ? <p role="alert" className="text-sm text-jh-red">{show(f.key)}</p> : null}</ClusterDeck>
-            : <Field key={f.key} field={f} value={values[f.key]} onChange={(v) => { set(f.key, v); if (soloPick) setTimeout(() => onSubmit({ ...values, [f.key]: v }), 0); }} problem={show(f.key) || undefined} disabled={busy} />)}
+          {fields.map((f) => <Field key={f.key} field={f} value={values[f.key]} onChange={(v) => { set(f.key, v); if (soloPick) setTimeout(() => onSubmit({ ...values, [f.key]: v }), 0); }} problem={show(f.key) || undefined} disabled={busy} />)}
         </div>
       )}
       {error && <p role="alert" className="text-sm text-jh-red">{error}</p>}

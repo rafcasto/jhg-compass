@@ -8,7 +8,6 @@ import { COACH_PARTS } from "../parts";
 import { TRUE_NORTH_SCRIPT } from "./true-north";
 import type { CoachScript, FieldValue, JobLike, Step, StepContext, StepField, StepValues } from "./types";
 import { asList, asRecord, asString, figure } from "./values";
-import { asRows, clustersProblem } from "./clusters";
 
 export type { CoachScript, FieldKind, FieldOption, FieldValue, JobLike, Step, StepContext, StepField, StepJob, StepValues } from "./types";
 
@@ -86,12 +85,10 @@ export const findStep = (script: CoachScript, id: string): Step | undefined => s
 // ---- values ----
 
 export { asList, asRecord, asString, figure, splitList } from "./values";
-export { asRows, clustersProblem } from "./clusters";
 
 const filled = (f: StepField, v: FieldValue | undefined): boolean => {
   if (f.kind === "chips" || f.kind === "multi") return asList(v).length >= (f.min ?? 1);
   if (f.kind === "bucket") { const r = asRecord(v); return (f.rows ?? []).every((row) => !!r[row]); }
-  if (f.kind === "clusters") return clustersProblem(asRows(v), f.rows ?? []) === null;
   return asString(v).length > 0;
 };
 
@@ -100,7 +97,7 @@ export function validateStep(step: Step, values: StepValues, p: ProfileFile): Re
   const out: Record<string, string> = {};
   for (const f of stepFields(step, p)) {
     const v = values[f.key];
-    if (!f.optional && !filled(f, v)) { out[f.key] = f.kind === "multi" ? `Pick at least ${f.min ?? 1}` : f.kind === "bucket" ? "Every row needs a choice" : f.kind === "clusters" ? (clustersProblem(asRows(v), f.rows ?? []) ?? "Needed") : "Needed"; continue; }
+    if (!f.optional && !filled(f, v)) { out[f.key] = f.kind === "multi" ? `Pick at least ${f.min ?? 1}` : f.kind === "bucket" ? "Every row needs a choice" : "Needed"; continue; }
     if ((f.kind === "text" || f.kind === "textarea") && f.max && asString(v).length > f.max) out[f.key] = `${asString(v).length} characters — the cap is ${f.max}`;
     if ((f.kind === "chips" || f.kind === "multi") && f.max && asList(v).length > f.max) out[f.key] = `At most ${f.max}`;
     if (f.kind === "number" && asString(v) && figure(asString(v)) === null) out[f.key] = "A number";
