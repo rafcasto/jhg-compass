@@ -149,8 +149,11 @@ function Field({ field: f, value, onChange, problem, disabled }: { field: StepFi
     );
   }
 
-  const text = asString(value);
-  const counter = f.max && (f.kind === "text" || f.kind === "textarea") ? <span className={`font-mono text-xs ${text.length > f.max ? "text-jh-red" : "text-jh-mute"}`}>{text.length} / {f.max}</span> : null;
+  // The input shows what was typed, spaces included — `asString` trims, and a controlled value that trims would eat the
+  // space before the next word (defect fixed 2026-12-01). The trimmed form is for the counter and the write only.
+  const text = typeof value === "string" ? value : "";
+  const n = asString(value).length;
+  const counter = f.max && (f.kind === "text" || f.kind === "textarea") ? <span className={`font-mono text-xs ${n > f.max ? "text-jh-red" : "text-jh-mute"}`}>{n} / {f.max}</span> : null;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2"><label htmlFor={id} className="label">{f.label}</label>{counter}</div>

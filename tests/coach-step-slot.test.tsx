@@ -77,6 +77,22 @@ describe("StepSlot", () => {
     render(<StepSlot step={findStep(S, "boards")!} profile={empty} onSubmit={() => undefined} />);
     expect(screen.getByRole("button", { name: "Read the postings" })).toBeEnabled();
   });
+
+  it("keeps the space between words in a text field while typing (Work rights · Your status, defect 2026-12-01)", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<StepSlot step={findStep(S, "rights")!} profile={empty} onSubmit={onSubmit} />);
+    const status = screen.getByLabelText("Your status");
+    await user.type(status, "NZ ");
+    expect(status).toHaveValue("NZ "); // the trailing space is shown, not trimmed away
+    await user.type(status, "permanent resident");
+    expect(status).toHaveValue("NZ permanent resident");
+    expect(screen.getByText("21 / 300")).toBeInTheDocument(); // the counter reads the trimmed text
+    await user.type(screen.getByLabelText("Authorised in"), "New Zealand");
+    await user.click(within(screen.getByRole("group", { name: "Need sponsorship elsewhere?" })).getByRole("button", { name: "No" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ visaStatus: "NZ permanent resident" }));
+  });
 });
 
 describe("StepTranscript", () => {
