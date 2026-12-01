@@ -171,7 +171,9 @@
   reads *Skipped for now* in the transcript, and *Start a coach over* forgets the record. **A step's write lands beside the steps before it**
   (defects fixed 2026-12-01, `tests/engine-coach-write-steps.test.ts`): `mergeOwnBlocks` in `applyCoachPatch` merges a map inside the coach's
   `jhg` block by key (`boundaries`, `titles`), so three keys of `boundaries` never replace the rest; and the derived `goal` goes through
-  `goalWrites` to the home in effect — never `maletaToSetupPatch`'s role-only intake rule, which dropped Part A's `goal.salary`. Never add a free-text
+  `goalWrites` to the home in effect — never `maletaToSetupPatch`'s role-only intake rule, which dropped Part A's `goal.salary`. **A `bucket` field is a
+  deck** (`components/coach/BucketDeck.tsx`, 2026-12-01 — the scoring deck's form over the field's own `{ row: option }` value): one card a row, the
+  tap sorts it, never a `Segmented` per row. **The boards step asks for titles only**: the API-first postings job never read the boards answer. Never add a free-text
   composer to a scripted coach, never render the profile a second way in the panel, never let a step write a key its coach does not own.
 - **Share links** (decision 2026-11-07, `docs/UX_SHARE.md`): a JobHacking page — Narrative · True North · Target companies · Artefacts,
   one link each, never a section, never the Agents area — can be shared read-only at `/share/<token>` as a **document** (title, author

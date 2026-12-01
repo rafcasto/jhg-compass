@@ -111,7 +111,7 @@ the inputs under the keyboard.
 | `number` | `.field inputmode=numeric` with the member's own formatting kept as a string | salary, notice days | cross-field rules shown under the offending field (*floor ≤ lower*) |
 | `pick` | ≤ 4 options: `Segmented` (the existing component) · 5–12: native `<select>` · each option may carry a mute sub-line | preferred channel · currency · company type · verified / estimate / cannot confirm | a pick with no other field **advances on tap** — no Continue |
 | `multi` | checkbox rows in `SectionList` grammar; ordered multi adds a mono `1 · 2 · 3` as they are ticked | keepers (3–5 of 8), titles per bucket, stories per cluster, Top 3 of 10 | min / max shown as *3 of 5 picked*; the Continue disables, never hides |
-| `bucket` | one row per item, three words as a `Segmented` per row | titles → target · analog · exclude | the same shell as `ScoreMatrix` rows; sticky header |
+| `bucket` | **a deck** (`components/coach/BucketDeck.tsx`, 2026-12-01 — the scoring deck's form, `docs/UX_COACH_SCORE_DECK.md`): one row a card with its mute hint (*in 4 postings*), one radio group of the options as 44 px segments (`1 · Target`, `2 · Analog`, `3 · Exclude`; digits as keys), the tap sorts the row into *Sorted so far* (grouped by option, each row a *Change ›* button) and the next card takes the slot; ‹ Back · Skip for now · Next › on a sorted card; a progress track and *n of N sorted*. The step's Continue stays the one red | titles → target · analog · exclude | the value is still `{ row: option }` — validate, patch and summary unchanged. Twelve `Segmented` rows overflowed the slot with nothing to scroll (defect); the deck is one card tall whatever the count. The Sheet's footer also scrolls past 70dvh as a safety net |
 | `chips` | the existing `KeywordArea` behaviour (typed text is local, the list is emitted) | job boards, authorised in, skills list | never control the textarea from the parsed list |
 | `matrix` | `ScoreMatrix` as built | skills, companies | unchanged |
 | `status-row` | one row per link: the URL · [✓] [paste a corrected link] [none] | the ten careers pages | not finished until every row has a status (C4) |
@@ -219,7 +219,7 @@ Without it, the panel is fully predefined, and that is a legitimate product: pre
 Below `sm` the sheet is the screen. The step slot is `sticky bottom-0` with the fields above the keyboard; the transcript
 scrolls behind it. The grouping ceiling (§2) is set by this screen: question + help + four `.field h-11` + the action row ≈
 420 px — fits a 390 × 844 viewport with the keyboard closed, and the active field scrolls into view when it opens. The
-`bucket` and `status-row` kinds with ten+ rows scroll *inside* the slot with their header sticky — the §10 pattern. The review
+`bucket` is a deck (one card tall, §3); a `status-row` kind with ten+ rows scrolls *inside* the slot with its header sticky — the §10 pattern; the Sheet's footer scrolls past 70dvh as the net under both. The review
 step's read-only rows are the mobile "look" (§5).
 
 ---

@@ -211,7 +211,7 @@ export function Sheet({
         </SlotCtx.Provider>
 
         {footerNode && (
-          <footer className="border-t border-jh-line bg-white px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <footer className="min-h-0 max-h-[70dvh] overflow-y-auto overscroll-contain border-t border-jh-line bg-white px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {footerNode}
           </footer>
         )}
