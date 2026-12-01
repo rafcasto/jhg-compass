@@ -19,8 +19,7 @@ export type FieldKind =
   | "pick"      // ≤ 4 options: a Segmented; more: a native select
   | "chips"     // a free list — typed text stays local, the parsed list is emitted (KeywordArea's rule)
   | "multi"     // checkbox rows over options code built, min / max
-  | "bucket"    // one row per item, one of `options` per row
-  | "clusters"; // the cluster deck (docs/UX_COACH_CLUSTER_DECK.md): the value is the clusters as rows
+  | "bucket";   // one row per item, one of `options` per row
 
 export interface FieldOption { value: string; label: string; hint?: string }
 
@@ -32,7 +31,7 @@ export interface StepField {
   options?: FieldOption[];
   /** bucket: a mute line under a row's name — *in 4 postings*. */
   rowHints?: Record<string, string>;
-  /** bucket: the rows, each gets one of `options`; clusters: the dealt titles. */
+  /** bucket: the rows, each gets one of `options`. */
   rows?: string[];
   placeholder?: string;
   help?: string;
@@ -43,8 +42,8 @@ export interface StepField {
   min?: number;
 }
 
-/** A field's value: a string, a list, (bucket) item → choice, or (clusters) rows. */
-export type FieldValue = string | string[] | Record<string, string> | Record<string, unknown>[];
+/** A field's value: a string, a list, or (bucket) item → choice. */
+export type FieldValue = string | string[] | Record<string, string>;
 export type StepValues = Record<string, FieldValue | undefined>;
 
 /** What a step needs to know beyond the profile: the member's recent engine jobs (a job step waits on one). */

@@ -20,9 +20,11 @@ export function storedNote(coach: CoachKey, jhg: JhgBlock | undefined | null): s
   const clusters = tn?.clusters ?? [];
   const industries = tn?.industries ?? [];
   const companyType = tn?.companyType?.trim() ?? "";
-  const next = postings < POSTINGS_TARGET.min || !keepers.length || !t.target?.length || !clusters.length
-    ? "the steps in this panel ask for the postings, the keepers, the titles and the clusters — they are the member's to answer there, not yours. Say in one line that the panel's steps come first, then stop. Do not group, pick or draft for them; do not ask for a file."
-    : !industries.length
+  const next = postings < POSTINGS_TARGET.min || !keepers.length || !t.target?.length
+    ? "the steps in this panel ask for the postings, the keepers and the titles — they are the member's to answer there, not yours. Say in one line that the panel's steps come first, then stop. Do not pick for them; do not ask for a file."
+    : !clusters.length
+      ? "Part B · clusters — group the target and analog titles above into 2–3 clusters, each axis one of the keepers above, and show the one table."
+      : !industries.length
         ? "Part C · industries — growing industries in the member's region that buy the primary cluster's problem, sourced."
         : !companyType
           ? "the company type, in one phrase."

@@ -164,11 +164,9 @@
   line, *Change ›*), never stored itself. A step's answer goes down the one write path (`POST /api/coach/step` → `applyCoachPatch`); a job step
   starts its engine job through `/api/engine/jobs`; the derived keys the prompt asks the model to write "by these rules" (`goal.salary`,
   `policy.locationFlexibility`, `notes`…) are written by the rule on the step that gives them inputs. The engine (`currentStep · waitingOn ·
-  completedSteps`) hands over to the model conversation when the script has nothing left to ask — Coach 2 is scripted through Part A and Part B
-  (postings job · keepers by phrase frequency · title buckets · **the cluster deck**, `docs/UX_COACH_CLUSTER_DECK.md`: the `clusters` draft job seeds
-  it, the member places each title, names each cluster and picks the one primary, `shapeClusters` makes the write safe — only dealt titles, only
-  the member's keepers, exactly one primary — and `deriveTrueNorth` fills the North Star on the same write); Part C stays with the conversation
-  until its research jobs exist. **Coach 4 (Story Bank) stays a conversation by decision** — the interview is the product there. A skippable
+  completedSteps`) hands over to the model conversation when the script has nothing left to ask — Coach 2 is scripted through Part A and the
+  deterministic half of Part B (postings job · keepers by phrase frequency · title buckets); clusters and Part C stay with the conversation until
+  their draft and research jobs exist. **Coach 4 (Story Bank) stays a conversation by decision** — the interview is the product there. A skippable
   step (*I don't know yet*) writes nothing to the profile (the schema prunes empty answers) and a review step (*Looks right*) writes no key; **the
   session is their mark** (`recordedSteps` on `coachSessions/{coach}`, `StepContext.recorded`, written by `/api/coach/step`; defects fixed 2026-12-01 —
   without it the slot asked the same step again): such a step counts as answered while the session records it or once a later step is, a skipped one

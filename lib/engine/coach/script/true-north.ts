@@ -10,7 +10,6 @@
 import type { ProfileFile } from "../../../careerops/profile-file";
 import type { JhgBoundaries, JhgPosting } from "../../../careerops/types";
 import { asList, asRecord, asString, figure } from "./values";
-import { asRows, dealtTitles, northStarRole, shapeClusters } from "./clusters";
 import type { CoachScript, FieldOption, Step, StepValues } from "./types";
 
 export const CURRENCIES = ["NZD", "AUD", "USD", "CAD", "JPY", "GBP", "EUR", "SGD"] as const;
@@ -271,23 +270,4 @@ const titles: Step = {
   },
 };
 
-// The cluster deck (docs/UX_COACH_CLUSTER_DECK.md): one step, three decks, one write. The draft job seeds the cards; the member
-// places each title, names each cluster and picks the one primary; `deriveTrueNorth` fills the North Star on the same write.
-const clusters: Step = {
-  id: "clusters", part: 1, sections: ["roles"],
-  question: "Which problem is each title hired to solve?",
-  help: "The portal grouped your titles by what the postings repeat — move any title you see differently, name each group by the problem, then pick your North Star.",
-  job: { type: "clusters", action: "Group my titles", payload: () => ({}) },
-  fields: (p) => [{ key: "clusters", label: "Clusters", kind: "clusters", rows: dealtTitles(p.jhg?.trueNorth?.titles, postingsOf(p)), options: (p.jhg?.trueNorth?.keepers ?? []).map((k) => ({ value: k, label: k })) }],
-  available: (p, ctx) => postingsOf(p).length > 0 && list(p.jhg?.trueNorth?.titles?.target) && !postingsRunning(ctx),
-  done: (p) => list(p.jhg?.trueNorth?.clusters),
-  read: (p) => ({ clusters: (p.jhg?.trueNorth?.clusters ?? []).map((c) => ({ name: c.name ?? "", titles: c.titles ?? [], axes: c.axes ?? [], buys: c.buys ?? "", level: c.level ?? "", fit: c.fit ?? "" })) }),
-  patch: (v, p) => ({ jhg: { trueNorth: { clusters: shapeClusters(asRows(v.clusters), dealtTitles(p.jhg?.trueNorth?.titles, postingsOf(p)), p.jhg?.trueNorth?.keepers ?? [], postingsOf(p)).map((c) => ({ name: c.name, titles: c.titles, axes: c.axes, buys: c.buys, level: c.level, fit: c.fit })) } } }),
-  summary: (v) => {
-    const rows = asRows(v.clusters);
-    const primary = rows.find((r) => r.fit === "primary");
-    return rows.length ? `${rows.map((r) => `${r.name}${r.fit === "primary" ? " (primary)" : ""}`).join(" · ")}${primary ? ` — North Star role: ${northStarRole(primary)}` : ""}` : "No clusters yet";
-  },
-};
-
-export const TRUE_NORTH_SCRIPT: CoachScript = { coach: "trueNorth", steps: [pay, rights, place, move, culture, never, negotiation, reviewA, boards, keepers, titles, clusters] };
+export const TRUE_NORTH_SCRIPT: CoachScript = { coach: "trueNorth", steps: [pay, rights, place, move, culture, never, negotiation, reviewA, boards, keepers, titles] };

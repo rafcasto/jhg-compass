@@ -1,6 +1,12 @@
 # The cluster deck — Part B's clusters as a game the member can see
 
-**Date:** 2026-12-01. **Status:** built the same day on `fix/step-slot-text-spaces` (`components/coach/ClusterDeck.tsx`, `lib/engine/coach/script/clusters.ts`, the `clusters` job in `lib/engine/{research,handlers,prompts}/clusters.ts`, `tests/coach-cluster-deck.test.tsx`, `tests/engine-coach-clusters.test.ts`); decisions §7 taken as recommended. One change from the proposal: *Continue* follows the rule, not the walk — a seeded deck whose draft already holds the rule can be accepted whole from the first card. A Refactoring UI pass over Coach 2's clusters step before any decision
+**Date:** 2026-12-01. **Status:** built the same day, **rolled back the same day** (decision 2026-12-01: too complex, too many clicks — walking
+every title in deck A, every cluster in deck B and then the primary came to ~20 taps for twelve titles, more than the table it replaced). The
+clusters stay with the conversation (`docs/UX_SCRIPTED_COACH.md`); the code is in the branch's history (`3e860d1`, `0cfa035` on
+`fix/step-slot-text-spaces`) if a lighter form is wanted: the `clusters` draft job and `shapeClusters` are sound on their own, and a one-screen
+form — the draft's clusters as editable rows with a radio for the primary and the statement filling in — would keep the stakes (§1) at a tap or
+two. What the build taught: a cluster's name is a sentence, so the choice must be rows, never segments; and `StepSlot` reset its values on
+mount after a child's seed effect (fixed in that commit, reverted with it — re-apply if a step ever seeds its own value).
 or code change; companion to `docs/UX_COACH_SCORE_DECK.md` (the form it borrows) and `docs/UX_JOURNEY_SCRIPTED_COACH.md §Part B`
 (the plan it completes: *A-draft `clusters` → the member edits in place → picks the one primary*). The rubric, the stored shape
 (`jhg.trueNorth.clusters[]`), the checks (T1 · T4) and the derivation (`lib/engine/coach/derive-true-north.ts`) are untouched.
