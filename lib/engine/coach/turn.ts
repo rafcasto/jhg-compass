@@ -12,6 +12,7 @@ import type { SystemPart } from "../claude";
 import { isTextCvFile } from "../../careerops/intake";
 import { findJhPage, findJhSection, type JhPageKey, type JhSectionKey } from "../../jobhacking/sections";
 import { rubricOf, scoredRecap } from "./rubrics";
+import { playedRecap } from "./playoff";
 import { searchErrorWords, type TranscriptTurn } from "./transcript";
 
 /**
@@ -88,7 +89,7 @@ export function recapOf(turns: readonly TranscriptTurn[], maxBytes = MAX_RECAP_B
   for (let i = turns.length - 1; i >= 0; i--) {
     const t = turns[i];
     const wrote = t.writes?.flatMap((w) => w.labels) ?? [];
-    const said = t.scored ? scoredRecap(t.scored.rows, rubricOf(t.scored.kind)) : t.text.trim();
+    const said = t.scored ? scoredRecap(t.scored.rows, rubricOf(t.scored.kind)) : t.played ? playedRecap(t.played) : t.text.trim();
     const line = `${t.role === "coach" ? "Coach" : "Member"}: ${said}${t.attachment ? ` (attached ${t.attachment})` : ""}${t.matrix ? ` (showed the ${t.matrix.kind} matrix: ${t.matrix.items.join(", ")})` : ""}${wrote.length ? `\n(wrote: ${wrote.join(", ")})` : ""}`;
     const n = byteLength(line) + 2;
     if (used + n > maxBytes) {
