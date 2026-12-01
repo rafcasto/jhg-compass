@@ -49,6 +49,8 @@ export interface TurnContext {
   failed?: readonly { label: string; error: string }[];
   /** The web search's error codes on the coach's last turn (docs/SEARCH_TO_API_ASSESSMENT_2026-11-17.md §4 PR 0) — so the coach says so instead of improvising a list. */
   searchErrors?: readonly string[];
+  /** What the page holds right now and what comes next (lib/engine/coach/state-note.ts) — every turn, since only the first carries the profile. */
+  stored?: string | null;
   /** The research job this coach's current step calls for (lib/engine/coach/research-due.ts) — named every turn until it has run. */
   researchDue?: string | null;
   /** The member opened the coach from a section whose part comes later than the current one (lib/engine/coach/parts.ts steerNote) — stay on the current part. */
@@ -175,6 +177,7 @@ export function contextNote(ctx: TurnContext | null | undefined): string | null 
     if (page) parts.push(`The member is looking at ${page.label}${section ? ` · ${section.label}` : ""}.`);
   }
   if (ctx.steer) parts.push(ctx.steer);
+  if (ctx.stored) parts.push(ctx.stored);
   if (ctx.gateSkipped?.length) parts.push(gateSkippedNote(ctx.gateSkipped));
   for (const j of ctx.landed ?? []) parts.push(`Research landed since your last turn — ${j.label}. It is already on the member's page; review it with them, do not write it again:\n${j.summary}`);
   for (const j of ctx.failed ?? []) parts.push(`Research failed since your last turn — ${j.label}: ${j.error}. Tell the member in one line what failed and what fixes it (a setting on the host, a field on their True North), then stop or start it again once fixed. The step is the portal's — do not do that research yourself.`);
