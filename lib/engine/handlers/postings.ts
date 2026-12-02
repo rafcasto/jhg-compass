@@ -98,8 +98,8 @@ export const postings: Handler = async ({ uid, job, config, agent, log, progress
 
   const country = countryOf(payload.region);
   const ctx: Ctx = { config, agent, log, progress, meter };
-  const bySources = sourcingConfigured() && country !== null;
-  await log(bySources ? `via the job boards' APIs (${country})` : `via the model's search${country ? "" : " — no source covers the region"}${sourcingConfigured() ? "" : " — no adapter key configured"}`);
+  const bySources = country !== null && sourcingConfigured(process.env, country);
+  await log(bySources ? `via the job boards' APIs (${country})` : `via the model's search${country ? "" : " — no source covers the region"}${sourcingConfigured(process.env, country) ? "" : " — no adapter configured for the country"}`);
   const found = bySources ? await viaSources(payload, country!, ctx) : await viaSearch(payload, override, ctx);
   if (await cancelled()) return null;
 

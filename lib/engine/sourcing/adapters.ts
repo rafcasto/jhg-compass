@@ -6,6 +6,7 @@ import { adzunaConfigured, adzunaUrl, parseAdzuna } from "./adzuna";
 import { careerjetConfigured, careerjetUrl, parseCareerjet } from "./careerjet";
 import { SERP_MAX_QUERIES, parseSerpJobs, serpConfigured, serpJobsUrl } from "./serp";
 import { JSEARCH_MAX_QUERIES, jsearchConfigured, jsearchHeaders, jsearchUrl, parseJsearch } from "./jsearch";
+import { GOVTNZ_COUNTRIES, govtNzConfigured, govtNzUrl, parseGovtNz } from "./govt-nz";
 import { SOURCES, type PipelineCountry, type Source, type SourcedPosting } from "./keys";
 import type { PlannedQuery } from "./plan";
 
@@ -20,10 +21,16 @@ export interface SourceAdapter {
   url: (q: PlannedQuery, country: PipelineCountry, env: Env) => string;
   /** Request headers the source needs (RapidAPI's key header); none for a key in the URL. */
   headers?: (env: Env) => Record<string, string>;
-  parse: (json: unknown, country: PipelineCountry, today: string) => SourcedPosting[];
+  /** The countries the source covers — every pipeline country when absent; a regional board (jobs.govt.nz) names its one. */
+  countries?: readonly PipelineCountry[];
+  /** What the source answers with — JSON (the default) or an HTML page the parse reads, for a board with no API. */
+  format?: "json" | "html";
+  parse: (body: unknown, country: PipelineCountry, today: string) => SourcedPosting[];
 }
 
 export const ADAPTERS: Record<Source, SourceAdapter> = {
+  // The public service's own board — free, keyless, NZ only; an HTML table, since Taleo publishes no JSON for it.
+  govtnz: { source: "govtnz", metered: false, maxQueries: 8, countries: GOVTNZ_COUNTRIES, format: "html", configured: govtNzConfigured, url: (q) => govtNzUrl({ what: q.what, where: q.where }), parse: (html) => parseGovtNz(html) },
   // Adzuna's free plan is 25 hits a month (read 2026-11-18, UK products listed) — metered, and last in line so it is never the one spent.
   adzuna: { source: "adzuna", metered: true, maxQueries: 4, configured: adzunaConfigured, url: (q, country, env) => adzunaUrl({ country, what: q.what, where: q.where }, env), parse: (json, country) => parseAdzuna(json, country) },
   careerjet: { source: "careerjet", metered: false, maxQueries: 8, configured: careerjetConfigured, url: (q, country, env) => careerjetUrl({ country, keywords: q.what, location: q.where }, env), parse: (json, country) => parseCareerjet(json, country) },
@@ -31,9 +38,9 @@ export const ADAPTERS: Record<Source, SourceAdapter> = {
   serp: { source: "serp", metered: true, maxQueries: SERP_MAX_QUERIES, configured: serpConfigured, url: (q, country, env) => serpJobsUrl({ country, q: q.what, location: q.where }, env), parse: parseSerpJobs },
 };
 
-/** The adapters with a key, free ones first, then the metered ones in the registry's order (JSearch, the cheaper, before SerpApi). The run uses one metered source and falls back to the next only when the first is out (quota, rate limit) — both Google routes carry the same data. */
-export const configuredAdapters = (env: Env = process.env): SourceAdapter[] => {
-  const on = SOURCES.map((s) => ADAPTERS[s]).filter((a) => a.configured(env));
+/** The adapters with a key (or no key to need) that cover the country, free ones first, then the metered ones in the registry's order (JSearch, the cheaper, before SerpApi). The run uses one metered source and falls back to the next only when the first is out (quota, rate limit) — both Google routes carry the same data. */
+export const configuredAdapters = (env: Env = process.env, country?: PipelineCountry | null): SourceAdapter[] => {
+  const on = SOURCES.map((s) => ADAPTERS[s]).filter((a) => a.configured(env) && (!country || !a.countries || a.countries.includes(country)));
   return [...on.filter((a) => !a.metered), ...on.filter((a) => a.metered)];
 };
 

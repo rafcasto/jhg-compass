@@ -153,7 +153,7 @@
   first** (2026-11-17, `lib/engine/sourcing/`): the `postings` job reads Adzuna / Careerjet when a key is set and the region is a pipeline
   country (`countryOf`), writes the shared `jobPostings` / `companies` collections, and the model only quotes the descriptions (`withPhrases`
   keeps a phrase only when the snippet contains it); it falls back to the model's search otherwise. Add a source as an adapter in that
-  folder (pure URL + parse, tested; the fetch in `fetch.ts`), never as a search in a prompt; **free first** (2026-11-17): a metered source
+  folder (pure URL + parse, tested; the fetch in `fetch.ts`), never as a search in a prompt; a board with no API is an adapter too (`format: "html"`, its parse over the page — `govt-nz.ts`, 2026-12-02), and a regional one names its `countries` so it never runs for another country's member (`docs/CAREER_OPS_SCANNERS_ASSESSMENT_2026-12-02.md`); **free first** (2026-11-17): a metered source
   (JSearch, SerpApi) runs only to fill the free sources' gap, at most `SOURCING_METERED_MAX` requests a run, and every query's rows are
   cached 24 h in the shared `sourcingCache` (`cache.ts`) — never ask a paid source the same question twice in a day; a careers URL is `confirmed` by the ATS
   registry's board answering (`confirmCareersUrl`), never by the model. **The companies job is API-first**: the boards' pass (titles and
