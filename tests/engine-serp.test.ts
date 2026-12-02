@@ -9,7 +9,7 @@ import { SOURCES, SOURCE_LABELS } from "@/lib/engine/sourcing/keys";
 describe("SerpApi google_jobs", () => {
   const env = { SERPAPI_KEY: "k1" };
   it("is a source, configured by its key, asking google_jobs in the country with the city as location", () => {
-    expect(SOURCES).toEqual(["careerjet", "jsearch", "serp", "adzuna"]);
+    expect(SOURCES).toEqual(["govtnz", "careerjet", "jsearch", "serp", "adzuna"]);
     expect(SOURCE_LABELS.serp).toBe("Google for Jobs (SerpApi)");
     expect(serpConfigured({})).toBe(false);
     expect(serpConfigured(env)).toBe(true);
@@ -56,9 +56,9 @@ describe("SerpApi google_jobs", () => {
 
 describe("the adapter registry", () => {
   it("runs the free sources first and the metered one last, each by its own key", () => {
-    expect(configuredAdapters({}).map((a) => a.source)).toEqual([]);
-    expect(configuredAdapters({ SERPAPI_KEY: "k" }).map((a) => a.source)).toEqual(["serp"]);
-    expect(configuredAdapters({ SERPAPI_KEY: "k", ADZUNA_APP_ID: "i", ADZUNA_APP_KEY: "k", CAREERJET_AFFID: "a" }).map((a) => a.source)).toEqual(["careerjet", "serp", "adzuna"]);
+    expect(configuredAdapters({}, "au").map((a) => a.source)).toEqual([]);
+    expect(configuredAdapters({ SERPAPI_KEY: "k" }, "au").map((a) => a.source)).toEqual(["serp"]);
+    expect(configuredAdapters({ SERPAPI_KEY: "k", ADZUNA_APP_ID: "i", ADZUNA_APP_KEY: "k", CAREERJET_AFFID: "a" }, "au").map((a) => a.source)).toEqual(["careerjet", "serp", "adzuna"]);
     expect(ADAPTERS.serp.metered).toBe(true);
     expect(ADAPTERS.adzuna.metered).toBe(true); // 25 hits a month on its free plan (2026-11-18)
     expect(ADAPTERS.careerjet.metered).toBe(false);

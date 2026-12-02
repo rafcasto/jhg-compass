@@ -37,20 +37,22 @@ export async function mapLimit<T, R>(items: readonly T[], limit: number, f: (x: 
   return out;
 }
 
-/** Any adapter has a key — the postings job sources by API; otherwise it falls back to the model's search. */
-export const sourcingConfigured = (env: Record<string, string | undefined> = process.env): boolean => configuredAdapters(env).length > 0;
+/** Some adapter answers for the country — the postings job sources by API; otherwise it falls back to the model's search. Without a country: any adapter at all. */
+export const sourcingConfigured = (env: Record<string, string | undefined> = process.env, country?: PipelineCountry | null): boolean => configuredAdapters(env, country).length > 0;
 
-export const configuredSources = (env: Record<string, string | undefined> = process.env): Source[] => configuredAdapters(env).map((a) => a.source);
+export const configuredSources = (env: Record<string, string | undefined> = process.env, country?: PipelineCountry | null): Source[] => configuredAdapters(env, country).map((a) => a.source);
 
-async function getJson(url: string, headers: Record<string, string> = {}): Promise<unknown> {
+/** One GET — JSON for an API, the page text for a board that publishes none (`format: "html"`). */
+async function getBody(url: string, headers: Record<string, string> = {}, format: "json" | "html" = "json"): Promise<unknown> {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { accept: "application/json", "user-agent": "JobHackerCompass/1.0", ...headers } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { accept: format === "html" ? "text/html,*/*" : "application/json", "user-agent": format === "html" ? "Mozilla/5.0 (compatible; JobHackerCompass/1.0)" : "JobHackerCompass/1.0", ...headers } });
     if (!r.ok) { const body = (await r.text().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 120); throw new Error(`HTTP ${r.status}${body ? ` — ${body}` : ""}`); }
-    return await r.json();
+    return format === "html" ? await r.text() : await r.json();
   } finally { clearTimeout(t); }
 }
+const getJson = (url: string, headers: Record<string, string> = {}): Promise<unknown> => getBody(url, headers, "json");
 
 export interface SourcingRun { rows: SourcedPosting[]; note: string; queries: number; /** Paid searches spent on the top-up. */ metered: number }
 
@@ -76,7 +78,7 @@ export async function sourcePostings(brief: SourcingBrief, log: (line: string) =
   let metered = 0;
   let freeRan = false;
   let meteredUsed = false;
-  for (const a of configuredAdapters()) {
+  for (const a of configuredAdapters(process.env, brief.country)) {
     if (a.metered && meteredUsed) continue; // one metered source a run; the next is the fallback below
     if (a.metered && !opts.meteredAlways && !serpTopUpNeeded(mergePostings(lists).length, freeRan, opts.enough ?? ENOUGH_FOR_NO_TOP_UP)) { await log(`${SOURCE_LABELS[a.source]} skipped — the free sources were enough`); break; }
     const got: SourcedPosting[] = [];
@@ -130,7 +132,7 @@ async function writeCache(a: SourceAdapter, q: { what: string; where: string }, 
 
 /** One query against one source — a 429 is retried once after a pause (a burst limit clears; a monthly quota does not, and the caller stops). */
 async function fetchQuery(a: SourceAdapter, q: { what: string; where: string; from: "title" | "competency" | "industry"; industry?: string }, country: PipelineCountry, today: string): Promise<SourcedPosting[]> {
-  const once = async () => a.parse(await getJson(a.url(q, country, process.env), a.headers?.(process.env)), country, today).map((r) => ({ ...r, foundBy: { what: q.what, from: q.from, ...(q.industry ? { industry: q.industry } : {}) } }));
+  const once = async () => a.parse(await getBody(a.url(q, country, process.env), a.headers?.(process.env), a.format), country, today).map((r) => ({ ...r, foundBy: { what: q.what, from: q.from, ...(q.industry ? { industry: q.industry } : {}) } }));
   try { return await once(); }
   catch (e) {
     const message = e instanceof Error ? e.message : String(e);

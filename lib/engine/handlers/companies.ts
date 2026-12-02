@@ -43,7 +43,7 @@ export const companies: Handler = async ({ uid, job, config, agent, log, progres
   let posted: Candidate[] = [];
   let boardsNote = "";
   const industryNames = payload.industries.map((i) => i.name);
-  const boardsSkipped = !sourcingConfigured() ? "no job-board API key is configured (JSEARCH_API_KEY, SERPAPI_KEY or ADZUNA_APP_ID/KEY on the host)" : !payload.country ? `no source covers the region "${payload.region || "(empty)"}" — the pipeline runs for NZ · AU · US · CA; fix the location on True North` : !(payload.titles.length || industryNames.length || payload.names.length) ? "True North has no target titles and no industries to search by" : null;
+  const boardsSkipped = !payload.country ? `no source covers the region "${payload.region || "(empty)"}" — the pipeline runs for NZ · AU · US · CA; fix the location on True North` : !sourcingConfigured(process.env, payload.country) ? `no job-board source is configured for ${payload.country.toUpperCase()} (JSEARCH_API_KEY, SERPAPI_KEY, CAREERJET_AFFID or ADZUNA_APP_ID/KEY on the host)` : !(payload.titles.length || industryNames.length || payload.names.length) ? "True North has no target titles and no industries to search by" : null;
   if (!boardsSkipped) {
     await progress("Reading the job boards");
     const run = await sourcePostings({ titles: payload.titles, competencies: [], industries: industryNames, names: payload.names, broaden: true, region: payload.region, country: payload.country! }, log, today, { maxQueries: COMPANIES_MAX_BOARD_QUERIES, enough: COMPANIES_ENOUGH_ROWS });
